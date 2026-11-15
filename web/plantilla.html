@@ -65,7 +65,7 @@
 
 <div class="entrada">
 <div class="texto">
-<p>Este proyecto calcula el diagrama de Voronoi de una nube de puntos del plano con el algoritmo divide y vencerás de Guibas y Stolfi,
+<p>Este proyecto calcula el diagrama de Voronoi de una nube de puntos del plano con un algoritmo divide y vencerás,
   e incluye una applet de SageMath para verlo funcionar paso a paso.</p>
   <p>Dada una nube de puntos <i>P</i> = {p<sub>1</sub>, …, p<sub>n</sub>} del plano, la región de Voronoi
     V(p<sub>i</sub>) es el conjunto de puntos del plano que están más cerca de p<sub>i</sub> que de cualquier otro
@@ -93,27 +93,36 @@
 
   <figure>
     <img src="demo_voronoi.png" alt="Diagrama de Voronoi de 40 puntos y su última fusión">
-    <figcaption><b>Figura 1.</b> Izquierda: diagrama de Voronoi (verde) y su dual, la triangulación de Delaunay (gris).
-      Derecha: último paso de fusión, con V(L) en azul, V(R) en rojo y la cadena divisoria en verde.</figcaption>
+    <figcaption><b>Figura 1.</b> Izquierda: diagrama de Voronoi de 40 puntos. Derecha: última fusión, con V(L) en azul,
+      V(R) en rojo y la cadena divisoria en verde.</figcaption>
   </figure>
 
   <h2 id="algoritmo">El algoritmo</h2>
-  <p>Hemos implementado el divide y vencerás de Shamos y Hoey [1] en la versión de Guibas y Stolfi [2],
-    que tiene coste O(n log n). Es el óptimo, porque ordenar se reduce a calcular un diagrama de Voronoi [3]. Se usa la estructura
-    <i>quad-edge</i>, que guarda a la vez la triangulación de Delaunay y su dual, el diagrama de Voronoi: cada
-    arista de Delaunay p<sub>i</sub>p<sub>j</sub> corresponde a la arista de Voronoi que está en la mediatriz de p<sub>i</sub>p<sub>j</sub>.</p>
+  <p>Seguimos la idea de divide y vencerás de Shamos y Hoey [1], organizada de abajo arriba, como un <i>mergesort</i>
+    iterativo. Cada región se guarda como un polígono convexo; las regiones de los puntos de la envolvente convexa no están
+    acotadas, así que se recortan con un cuadrado muy grande (diez mil veces el tamaño de la nube).</p>
   <ol class="pasos">
     <li>Ordenar los puntos por la coordenada <i>x</i> (O(n log n), una sola vez).</li>
-    <li>Dividir la nube en una mitad izquierda <i>L</i> y una mitad derecha <i>R</i> con una recta vertical.</li>
-    <li>Resolver cada mitad recursivamente. Los casos base son 2 puntos (una mediatriz) y 3 puntos (un circuncentro y tres semirrectas).</li>
-    <li>Fusionar en O(n): se calcula la tangente inferior común de las dos envolventes convexas y, a partir de ella, se
-      “cose” <i>L</i> con <i>R</i> de abajo arriba. En cada paso se elige el siguiente punto con el test del círculo
-      (<code>enCirculo</code>) y se borran las aristas de <i>L</i> o de <i>R</i> que dejan de cumplirlo. Las mediatrices de las
-      aristas cruzadas <i>L</i>–<i>R</i> forman la cadena divisoria, una poligonal monótona que separa V(L) de V(R).</li>
+    <li>Dividir: se agrupan los puntos de dos en dos. En cada par, la región de cada punto es el semiplano de su lado de la
+      mediatriz. Si el número de puntos es impar, el último queda solo y su región es todo el plano.</li>
+    <li>Fusionar, nivel a nivel, cada grupo <i>L</i> con el grupo <i>R</i> que tiene a su derecha. Como los puntos están
+      ordenados, los dos grupos quedan separados por una recta vertical, y la frontera entre ellos, la cadena divisoria,
+      es una poligonal que se recorre de abajo arriba:
+      <ol type="a">
+        <li>Se calcula la tangente inferior común de las dos envolventes convexas, que une un punto <i>a</i> de <i>L</i> con
+          un punto <i>b</i> de <i>R</i>. La parte más baja de la cadena es una semirrecta de la mediatriz de <i>ab</i>.</li>
+        <li>Se sube por la mediatriz de <i>ab</i> hasta que se sale de la región de <i>a</i> en V(L) o de la de <i>b</i>
+          en V(R), lo que ocurra antes. Si se sale de la región de <i>a</i>, se entra en la de un vecino <i>a′</i> y
+          la cadena sigue por la mediatriz de <i>a′b</i>; con <i>b</i> se hace lo mismo. Cada cambio es un vértice nuevo del
+          diagrama. La cadena termina cuando sale por arriba: es la semirrecta de la tangente superior.</li>
+        <li>Cada región de <i>L</i> que toca la cadena se recorta con las mediatrices de sus pares de <i>R</i>, y al revés.
+          Las demás regiones no cambian.</li>
+      </ol></li>
   </ol>
-  <p>Así el coste cumple T(n) = 2T(n/2) + O(n), es decir, T(n) = O(n log n). Todo el algoritmo es recursivo: la división, la búsqueda de la
-    tangente, la costura y la poda. Las funciones geométricas son las de la Práctica 1 (<code>areaSignada</code>, <code>enCirculo</code>,
-    <code>mediatriz</code>, <code>circuncentro</code>, <code>puntoMedio</code>, <code>dist</code>).</p>
+  <p>Hay log<sub>2</sub> n niveles, y en cada nivel las envolventes, las tangentes, las cadenas y los recortes cuestan O(n) en
+    total, porque cada región tiene de media menos de seis aristas. El coste es, por tanto, O(n log n), el óptimo, porque ordenar
+    se reduce a calcular un diagrama de Voronoi [3]. Para los tests de lado y las envolventes se usan las funciones de las prácticas
+    (<code>areaSignada</code>, <code>puntoMedio</code>, <code>dist</code>).</p>
 </section>
 
 <section id="instrucciones">
@@ -127,9 +136,8 @@
     <tr><td>Distribución</td><td>Uniforme en el cuadrado, normal, sobre una circunferencia (todos los puntos cocirculares) o en rejilla (muchos casos degenerados).</td></tr>
     <tr><td>Semilla</td><td>Cambia la nube aleatoria. Con la misma semilla sale la misma nube.</td></tr>
     <tr><td>Puntos a mano</td><td>Puntos propios, por ejemplo <code>(0,0),(4,1),(2,3),(1,5)</code>. Si el cuadro no está vacío, se ignoran la distribución y la semilla. Con coordenadas enteras los cálculos son exactos.</td></tr>
-    <tr><td>Triangulación de Delaunay</td><td>Dibuja en gris discontinuo el grafo dual.</td></tr>
-    <tr><td>Círculos vacíos</td><td>Dibuja el círculo circunscrito de cada triángulo. Ninguno contiene puntos de la nube en su interior.</td></tr>
-    <tr><td>Paso de fusión</td><td>0 muestra el diagrama final. Con un valor k ≥ 1 se ve la fusión número k, en el orden en que la hace la recursión:
+        <tr><td>Círculos vacíos</td><td>Dibuja, para cada vértice de Voronoi, la circunferencia que pasa por sus tres (o más) puntos más cercanos. Ninguna contiene puntos de la nube en su interior.</td></tr>
+    <tr><td>Paso de fusión</td><td>0 muestra el diagrama final. Con un valor k ≥ 1 se ve la fusión número k, nivel a nivel:
         V(L) <span class="leyenda" style="background:var(--azul)"></span>,
         V(R) <span class="leyenda" style="background:var(--rojo)"></span> y
         cadena divisoria <span class="leyenda" style="background:var(--verde)"></span>.
@@ -154,20 +162,22 @@
     <tr><th>Método</th><th>Coste</th><th>Idea</th></tr>
     <tr><td>Fuerza bruta (recorte de semiplanos)</td><td>O(n² log n)</td><td>Cada región es la intersección de n − 1 semiplanos limitados por mediatrices.</td></tr>
     <tr><td>Incremental (Tema 1)</td><td>O(n²) peor caso</td><td>Se añade un punto cada vez, se localiza su región y se recortan las vecinas.</td></tr>
-    <tr><td>Divide y vencerás (este proyecto)</td><td>O(n log n)</td><td>Dos mitades recursivas y fusión lineal con la cadena divisoria.</td></tr>
+    <tr><td>Divide y vencerás (este proyecto)</td><td>O(n log n)</td><td>Se fusionan grupos vecinos, de dos en dos, recorriendo la cadena divisoria.</td></tr>
     <tr><td>Barrido de Fortune [5]</td><td>O(n log n)</td><td>Una recta barre el plano manteniendo una “línea de playa” de parábolas.</td></tr>
   </table>
   <p class="pie-tabla"><b>Tabla 2.</b> Algoritmos para el diagrama de Voronoi de n puntos.</p>
   <p>La ventaja del divide y vencerás es que la fusión solo recorre la cadena divisoria, que tiene O(n) aristas. Aunque cada
-    mitad tenga muchas regiones, no hace falta volver a mirarlas. Además, el mismo algoritmo da la triangulación de Delaunay, la
-    envolvente convexa (las aristas exteriores) y el grafo de vecinos más próximos.</p>
+    mitad tenga muchas regiones, no hace falta volver a mirarlas. Guibas y Stolfi [2] dieron una versión del mismo algoritmo que
+    trabaja sobre la triangulación de Delaunay, el dual del diagrama; aquí trabajamos directamente con las regiones, que es más
+    fácil de seguir. De paso se obtienen la envolvente convexa y, para cada punto, sus vecinos de Voronoi.</p>
 
   <h3 id="degenerados">Casos degenerados y precisión</h3>
   <p>Con todos los puntos alineados no hay vértices: el diagrama son n − 1 rectas paralelas (se puede probar con
     <code>(0,0),(1,1),(2,2),(3,3)</code>). Con cuatro o más puntos cocirculares (rejilla, circunferencia) el diagrama tiene vértices de
-    grado mayor que 3 y la triangulación de Delaunay no es única. El algoritmo da una válida, porque <code>enCirculo</code> también
-    acepta puntos sobre el borde. Con coordenadas en coma flotante los tests de orientación y de círculo pueden equivocarse por redondeo
-    si los puntos están casi alineados; si se introducen enteros o racionales, Sage calcula de forma exacta.
+    grado mayor que 3: en esos vértices se cortan muchas mediatrices a la vez y la cadena puede cambiar de región varias veces
+    sin moverse. Para que el redondeo no confunda esos casos, todos los cálculos se hacen con fracciones exactas
+    (<code>fractions.Fraction</code>): cada coordenada en coma flotante se convierte a la fracción que representa, y a partir de ahí
+    no se redondea nada.
     Las regiones de los puntos de la envolvente convexa no están acotadas: en el dibujo sus aristas son semirrectas recortadas por la ventana.</p>
 
   <h3 id="aplicaciones">Aplicaciones reales</h3>
@@ -203,7 +213,7 @@
     el destino.</p>
 
   <h4>Mallados y modelos del terreno</h4>
-  <p>La triangulación de Delaunay, que nuestro algoritmo obtiene a la vez que el diagrama,
+  <p>Si se unen los puntos cuyas regiones de Voronoi son vecinas, se obtiene la triangulación de Delaunay, que
     maximiza el ángulo mínimo entre todas las triangulaciones de los mismos puntos [4]. Evitar triángulos muy estrechos es justo lo que
     se necesita en los mallados del método de elementos finitos y en los modelos digitales del terreno (TIN), donde se triangulan
     puntos de cota conocida.</p>

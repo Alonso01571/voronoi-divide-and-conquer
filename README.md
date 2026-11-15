@@ -8,22 +8,25 @@ Autores: Miguel Pajuelo, Alonso Bernabé y Miguel Sobral.
 
 ## Algoritmo
 
-Divide y vencerás de Guibas y Stolfi (1985), sobre la estructura *quad-edge*. Es la versión práctica del algoritmo de Shamos y Hoey (1975) y tiene coste **O(n log n)**. La quad-edge guarda a la vez la triangulación de Delaunay y su dual, el diagrama de Voronoi:
+Divide y vencerás de Shamos y Hoey (1975), organizado de abajo arriba, con coste **O(n log n)**. Cada región de Voronoi se guarda como un polígono convexo, recortado por un cuadrado muy grande para las regiones no acotadas.
 
 1. Se ordenan los puntos por *x*.
-2. **Dividir**: se parte la nube en una mitad izquierda L y una mitad derecha R.
-3. Se resuelve cada mitad recursivamente. Los casos base tienen 2 o 3 puntos.
-4. **Fusionar** (también recursivo: tangente inferior, costura y poda): se empieza por la tangente inferior común de las dos envolventes convexas y se sube añadiendo aristas cruzadas L–R. Por el camino se borran las aristas L–L y R–R que fallan el test del círculo vacío. Las mediatrices de las aristas cruzadas forman la **cadena divisoria** entre V(L) y V(R).
+2. **Dividir**: se agrupan de dos en dos. La región de cada punto de un par es su semiplano de la mediatriz; si sobra un punto, queda solo.
+3. **Fusionar**, nivel a nivel, cada grupo L con el grupo R de su derecha:
+   - tangente inferior común de las dos envolventes convexas (par *a* de L, *b* de R);
+   - **cadena divisoria**: se sube por la mediatriz de *ab* hasta salir de la región de *a* o de *b*; entonces se cambia al vecino y se sigue por la nueva mediatriz, hasta salir por arriba;
+   - se recortan las regiones de L y de R que toca la cadena.
 
-Los vértices de Voronoi son los circuncentros de los triángulos de Delaunay. Las aristas de Voronoi son trozos de mediatriz: segmentos, semirrectas en la envolvente convexa, o rectas si todos los puntos están alineados.
+Los cálculos se hacen con fracciones exactas (`fractions.Fraction`), así que los puntos alineados o cocirculares no dan problemas de redondeo.
 
 ## Archivos
 
 | Archivo | Qué es |
 |---|---|
-| `BibliotecaGC.py` | Funciones de la Práctica 1 (`areaSignada`, `enCirculo`, `mediatriz`, `circuncentro`, `dist`…). |
-| `voronoi_dyv.py` | El algoritmo, todo recursivo, usando las funciones de `BibliotecaGC.py`. |
-| `applet_voronoi.sage` | Applet `@interact`: nube aleatoria o puntos a mano, Delaunay, círculos vacíos y paso a paso de las fusiones. |
+| `BibliotecaGC.py` | Funciones de las prácticas (`areaSignada`, `puntoMedio`, `dist`, `mediatriz`…). |
+| `voronoi_dyv.py` | El algoritmo, usando las funciones de `BibliotecaGC.py`. |
+| `applet_voronoi.sage` | Applet `@interact`: nube aleatoria o puntos a mano, círculos vacíos y paso a paso de las fusiones. |
+| `construir_web.py` | Genera `index.html` a partir de `web/plantilla.html` y del código. |
 
 ## Web interactiva
 
@@ -41,7 +44,7 @@ load('applet_voronoi.sage')
 
 ## Bibliografía
 
-- L. Guibas, J. Stolfi. *Primitives for the manipulation of general subdivisions and the computation of Voronoi diagrams*. ACM Transactions on Graphics 4(2), 1985.
 - M. I. Shamos, D. Hoey. *Closest-point problems*. 16th IEEE Symposium on Foundations of Computer Science, 1975.
+- L. Guibas, J. Stolfi. *Primitives for the manipulation of general subdivisions and the computation of Voronoi diagrams*. ACM Transactions on Graphics 4(2), 1985.
 - M. de Berg, O. Cheong, M. van Kreveld, M. Overmars. *Computational Geometry: Algorithms and Applications*, 3ª ed., Springer, 2008 (cap. 7).
 - F. Preparata, M. I. Shamos. *Computational Geometry: An Introduction*, Springer, 1985 (cap. 5).
