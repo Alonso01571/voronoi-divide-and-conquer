@@ -1,6 +1,8 @@
 # Diagrama de Voronoi por divide y vencerás
 
-Proyecto Final 2 de Geometría Computacional (iMAT, curso 2026-2027).
+Proyecto final de Geometría Computacional (iMAT, Universidad Pontificia Comillas, curso 2026-2027).
+
+Autores: Miguel Pajuelo, Alonso Bernabé y Miguel Sobral.
 
 ![demo](demo_voronoi.png)
 
@@ -22,11 +24,10 @@ Los vértices de Voronoi son los circuncentros de los triángulos de Delaunay. L
 | `BibliotecaGC.py` | Funciones de la Práctica 1 (`areaSignada`, `enCirculo`, `mediatriz`, `circuncentro`, `dist`…). |
 | `voronoi_dyv.py` | El algoritmo, todo recursivo, usando las funciones de `BibliotecaGC.py`. |
 | `applet_voronoi.sage` | Applet `@interact`: nube aleatoria o puntos a mano, Delaunay, círculos vacíos y paso a paso de las fusiones. |
-| `tests/test_voronoi.py` | Pruebas: comparación con `scipy.spatial.Delaunay`, círculo vacío y casos degenerados. |
 
 ## Web interactiva
 
-`index.html` es la web del proyecto (Introducción, Instrucciones, «Lanzar applet interactiva ahora» y Discusión y aplicaciones reales). El applet se ejecuta en SageMathCell, así que basta con abrir el archivo en el navegador con conexión a internet. Se genera a partir de `web/plantilla.html` y de los archivos de código:
+`index.html` es la web del proyecto (Introducción, Instrucciones, Applet interactiva, Discusión y aplicaciones reales, y Referencias). El applet se ejecuta en SageMathCell, así que basta con abrir el archivo en el navegador con conexión a internet. Se genera a partir de `web/plantilla.html` y de los archivos de código:
 
 ```bash
 python construir_web.py
@@ -36,10 +37,6 @@ python construir_web.py
 
 ```python
 load('applet_voronoi.sage')
-```
-
-```bash
-sage -python tests/test_voronoi.py
 ```
 
 ## Bibliografía

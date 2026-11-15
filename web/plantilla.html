@@ -3,181 +3,239 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voronoi divide y vencerás</title>
+<title>Proyecto final: Diagrama de Voronoi</title>
 <!-- ARCHIVO GENERADO: edita web/plantilla.html y ejecuta python construir_web.py -->
 <script src="https://sagecell.sagemath.org/static/embedded_sagecell.js"></script>
 <style>
-  :root { --fondo:#fbfaf7; --texto:#1d2330; --suave:#5b6474; --linea:#e3e0d8; --tarjeta:#ffffff;
-          --verde:#1a9a4a; --azul:#1f6fd1; --rojo:#d1361f; --codigo:#f2f0ea; }
-  @media (prefers-color-scheme: dark) {
-    :root { --fondo:#14171d; --texto:#e7e9ee; --suave:#9aa3b2; --linea:#2a2f39; --tarjeta:#1b1f27; --codigo:#20252e; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--fondo); color:var(--texto); font:17px/1.65 Georgia, "Times New Roman", serif; }
-  header { padding:56px 16px 36px; border-bottom:1px solid var(--linea); }
-  nav { position:sticky; top:0; z-index:5; background:var(--fondo); border-bottom:1px solid var(--linea);
-        display:flex; gap:22px; justify-content:center; flex-wrap:wrap; padding:10px 16px;
-        font:600 14px system-ui, sans-serif; }
-  nav a { color:var(--suave); text-decoration:none; } nav a:hover { color:var(--verde); }
-  .ancho { max-width:860px; margin:0 auto; }
-  section { padding:44px 16px; border-bottom:1px solid var(--linea); }
-  h1 { font-size:clamp(30px, 5vw, 44px); line-height:1.15; margin:6px 0 12px; }
-  h2 { font-size:28px; margin:0 0 18px; }
-  h3 { font:700 15px system-ui, sans-serif; text-transform:uppercase; letter-spacing:.06em; color:var(--suave); margin:28px 0 8px; }
-  .sub { color:var(--suave); font:15px system-ui, sans-serif; }
-  .etiqueta { font:700 13px system-ui, sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--verde); }
-  figure { margin:26px 0; } figure img { width:100%; border:1px solid var(--linea); border-radius:8px; background:#fff; }
-  figcaption { font:14px system-ui, sans-serif; color:var(--suave); margin-top:6px; }
-  ol.pasos { padding-left:22px; } ol.pasos li { margin:8px 0; }
-  .leyenda span { display:inline-block; width:22px; height:4px; border-radius:2px; vertical-align:middle; margin:0 6px 0 2px; }
-  table { border-collapse:collapse; width:100%; font:15px system-ui, sans-serif; margin:12px 0; }
-  td, th { text-align:left; padding:9px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
-  th { color:var(--suave); font-weight:600; }
-  code, pre { font-family:ui-monospace, Consolas, monospace; font-size:14px; }
-  code { background:var(--codigo); padding:1px 5px; border-radius:4px; }
-  pre { background:var(--codigo); padding:14px; border-radius:8px; overflow:auto; max-height:480px; line-height:1.45; }
-  .applet { background:var(--tarjeta); border:1px solid var(--linea); border-radius:10px; padding:18px; margin-top:18px; }
-  .applet .sagecell_evalButton { font:700 16px system-ui, sans-serif; padding:12px 22px; background:var(--verde);
-        color:#fff; border:0; border-radius:8px; cursor:pointer; }
-  .applet .sagecell_output { color:#1d2330; background:#fff; border-radius:8px; }
-  .aviso { font:14px system-ui, sans-serif; color:var(--suave); }
-  .tarjetas { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
-  .tarjetas div { background:var(--tarjeta); border:1px solid var(--linea); border-radius:10px; padding:14px 16px; font-size:16px; }
-  .tarjetas b { display:block; font:700 15px system-ui, sans-serif; margin-bottom:4px; }
-  details summary { cursor:pointer; font:600 15px system-ui, sans-serif; color:var(--verde); }
-  footer { padding:28px 16px 48px; color:var(--suave); font:14px system-ui, sans-serif; }
+  /* Colores del dibujo de Sage (applet_voronoi.sage); solo se usan en la leyenda */
+  :root { --azul:#1f6fd1; --rojo:#d1361f; --verde:#1a9a4a; }
+  body { margin:0; background:#fff; color:#202122; font:16px/1.6 -apple-system, "Segoe UI", Roboto, Lato, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:32px 24px 48px; }
+  a { color:#3366cc; text-decoration:none; } a:hover { text-decoration:underline; }
+
+  h1 { font:normal 30px/1.3 "Linux Libertine", "Georgia", "Times New Roman", serif; margin:0 0 4px; padding-bottom:4px; border-bottom:1px solid #a2a9b1; }
+  .autores { font-size:14px; color:#54595d; margin:4px 0 2px; }
+  .afiliacion { font-size:13px; color:#54595d; margin:0 0 20px; }
+  h2 { font:normal 24px/1.3 "Linux Libertine", "Georgia", "Times New Roman", serif; margin:32px 0 10px; padding-bottom:3px; border-bottom:1px solid #a2a9b1; }
+  h3 { font-size:18px; font-weight:bold; margin:22px 0 6px; }
+  h4 { font-size:16px; font-weight:bold; margin:18px 0 4px; }
+  p { margin:7px 0 12px; }
+
+  .entrada { display:flex; gap:28px; align-items:flex-start; }
+  .entrada .texto { flex:1; min-width:0; }
+  @media (max-width:700px) { .entrada { flex-direction:column-reverse; } }
+  .indice { flex:0 0 auto; background:#f8f9fa; border:1px solid #a2a9b1; padding:8px 14px 10px; margin:6px 0 10px; font-size:14px; }
+  .indice .tit { font-weight:bold; text-align:center; margin-bottom:4px; }
+  .indice ol { margin:0; padding-left:20px; } .indice li { margin:1px 0; }
+
+  figure { margin:16px 0; background:#f8f9fa; border:1px solid #c8ccd1; padding:4px; }
+  figure img { width:100%; display:block; background:#fff; border:1px solid #c8ccd1; }
+  figcaption { font-size:14px; line-height:1.45; padding:6px 4px 2px; }
+
+  ol.pasos li, ul li { margin:4px 0; }
+  .formula { margin:10px 0 10px 32px; }
+  .leyenda { display:inline-block; width:20px; height:3px; vertical-align:middle; margin:0 4px 0 2px; }
+
+  table { border-collapse:collapse; margin:12px 0 4px; font-size:14px; background:#f8f9fa; color:#202122; border:1px solid #a2a9b1; }
+  th, td { border:1px solid #a2a9b1; padding:5px 9px; text-align:left; vertical-align:top; }
+  th { background:#eaecf0; font-weight:bold; }
+  .pie-tabla { font-size:14px; margin:4px 0 16px; }
+
+  code, pre { font-family:Menlo, Consolas, "Liberation Mono", monospace; font-size:14px; }
+  code { background:#f8f9fa; border:1px solid #eaecf0; padding:1px 4px; border-radius:2px; }
+  pre { background:#f8f9fa; border:1px solid #eaecf0; padding:12px; overflow:auto; max-height:480px; line-height:1.4; }
+
+  .applet { border:1px solid #a2a9b1; padding:14px; margin-top:12px; }
+  .applet .sagecell_evalButton { font:bold 14px sans-serif; padding:7px 14px; background:#f8f9fa; color:#202122;
+        border:1px solid #a2a9b1; border-radius:2px; cursor:pointer; }
+  .applet .sagecell_evalButton:hover { background:#fff; }
+  .applet .sagecell_output { color:#202122; background:#fff; }
+  details { margin-top:12px; } details summary { cursor:pointer; color:#3366cc; }
+
+  ol.refs { padding-left:28px; font-size:14px; } ol.refs li { margin:4px 0; }
+  footer { max-width:960px; margin:0 auto; padding:10px 24px 32px; font-size:13px; color:#54595d; border-top:1px solid #a2a9b1; }
 </style>
 </head>
 <body>
+<main>
 
-<header><div class="ancho">
-  <div class="etiqueta">Geometría Computacional · Proyecto Final 2</div>
-  <h1>Diagrama de Voronoi de una nube de puntos con un algoritmo divide y vencerás</h1>
-  <div class="sub">Grado en Ingeniería Matemática e Inteligencia Artificial (iMAT) · Curso 2026-2027</div>
-</div></header>
+<h1>Proyecto final: Diagrama de Voronoi</h1>
+<p class="autores">Miguel Pajuelo, Alonso Bernabé y Miguel Sobral</p>
+<p class="afiliacion">Geometría Computacional · Grado en Ingeniería Matemática e Inteligencia Artificial · Universidad Pontificia Comillas · Curso 2026-2027</p>
 
-<nav>
-  <a href="#introduccion">Introducción</a>
-  <a href="#instrucciones">Instrucciones</a>
-  <a href="#applet">Lanzar applet</a>
-  <a href="#discusion">Discusión y aplicaciones</a>
-</nav>
-
-<section id="introduccion"><div class="ancho">
-  <h2>Introducción</h2>
-  <p>Dada una nube de puntos <i>P</i> = {p<sub>1</sub>, …, p<sub>n</sub>} del plano, la <b>región de Voronoi</b>
+<div class="entrada">
+<div class="texto">
+<p>Este proyecto calcula el diagrama de Voronoi de una nube de puntos del plano con el algoritmo divide y vencerás de Guibas y Stolfi,
+  e incluye una applet de SageMath para verlo funcionar paso a paso.</p>
+  <p>Dada una nube de puntos <i>P</i> = {p<sub>1</sub>, …, p<sub>n</sub>} del plano, la región de Voronoi
     V(p<sub>i</sub>) es el conjunto de puntos del plano que están más cerca de p<sub>i</sub> que de cualquier otro
-    punto de <i>P</i>. El <b>diagrama de Voronoi</b> es la partición del plano en esas regiones. Sus aristas son trozos de
-    <b>mediatrices</b> entre dos puntos. Sus vértices son <b>circuncentros</b>: puntos a la misma distancia de tres puntos de la nube,
+    punto de <i>P</i>. El diagrama de Voronoi es la partición del plano en esas regiones. Sus aristas son trozos de
+    mediatrices entre dos puntos. Sus vértices son circuncentros: puntos a la misma distancia de tres puntos de la nube,
     con un círculo que no contiene ningún otro punto.</p>
+</div>
+<nav class="indice">
+  <div class="tit">Contenido</div>
+  <ol>
+    <li><a href="#algoritmo">El algoritmo</a></li>
+    <li><a href="#instrucciones">Instrucciones</a></li>
+    <li><a href="#applet">Applet interactiva</a></li>
+    <li><a href="#discusion">Discusión y aplicaciones reales</a>
+      <ol><li><a href="#coste">Coste y comparación con otros métodos</a></li>
+        <li><a href="#degenerados">Casos degenerados y precisión</a></li>
+        <li><a href="#aplicaciones">Aplicaciones reales</a></li></ol></li>
+    <li><a href="#referencias">Referencias</a></li>
+  </ol>
+</nav>
+</div>
+
+<section id="introduccion">
+  
 
   <figure>
     <img src="demo_voronoi.png" alt="Diagrama de Voronoi de 40 puntos y su última fusión">
-    <figcaption>Izquierda: diagrama de Voronoi (verde) y su dual, la triangulación de Delaunay (gris).
-      Derecha: último paso de fusión: V(L) en azul, V(R) en rojo y la cadena divisoria en verde.</figcaption>
+    <figcaption><b>Figura 1.</b> Izquierda: diagrama de Voronoi (verde) y su dual, la triangulación de Delaunay (gris).
+      Derecha: último paso de fusión, con V(L) en azul, V(R) en rojo y la cadena divisoria en verde.</figcaption>
   </figure>
 
-  <h3>El algoritmo</h3>
-  <p>Hemos implementado el divide y vencerás de <b>Shamos y Hoey (1975)</b> en la versión de <b>Guibas y Stolfi (1985)</b>,
-    que tiene coste <b>O(n log n)</b> (el óptimo, porque ordenar se reduce a calcular un diagrama de Voronoi). Se usa la estructura
+  <h2 id="algoritmo">El algoritmo</h2>
+  <p>Hemos implementado el divide y vencerás de Shamos y Hoey [1] en la versión de Guibas y Stolfi [2],
+    que tiene coste O(n log n). Es el óptimo, porque ordenar se reduce a calcular un diagrama de Voronoi [3]. Se usa la estructura
     <i>quad-edge</i>, que guarda a la vez la triangulación de Delaunay y su dual, el diagrama de Voronoi: cada
     arista de Delaunay p<sub>i</sub>p<sub>j</sub> corresponde a la arista de Voronoi que está en la mediatriz de p<sub>i</sub>p<sub>j</sub>.</p>
   <ol class="pasos">
-    <li><b>Ordenar</b> los puntos por la coordenada <i>x</i> (O(n log n), una sola vez).</li>
-    <li><b>Dividir</b> la nube en una mitad izquierda <i>L</i> y una mitad derecha <i>R</i> con una recta vertical.</li>
-    <li><b>Resolver</b> cada mitad recursivamente. Los casos base son 2 puntos (una mediatriz) y 3 puntos (un circuncentro y tres semirrectas).</li>
-    <li><b>Fusionar</b> en O(n): se calcula la <i>tangente inferior común</i> de las dos envolventes convexas y, a partir de ella, se
-      “cose” <i>L</i> con <i>R</i> de abajo arriba. En cada paso se elige el siguiente punto con el <b>test del círculo</b>
+    <li>Ordenar los puntos por la coordenada <i>x</i> (O(n log n), una sola vez).</li>
+    <li>Dividir la nube en una mitad izquierda <i>L</i> y una mitad derecha <i>R</i> con una recta vertical.</li>
+    <li>Resolver cada mitad recursivamente. Los casos base son 2 puntos (una mediatriz) y 3 puntos (un circuncentro y tres semirrectas).</li>
+    <li>Fusionar en O(n): se calcula la tangente inferior común de las dos envolventes convexas y, a partir de ella, se
+      “cose” <i>L</i> con <i>R</i> de abajo arriba. En cada paso se elige el siguiente punto con el test del círculo
       (<code>enCirculo</code>) y se borran las aristas de <i>L</i> o de <i>R</i> que dejan de cumplirlo. Las mediatrices de las
-      aristas cruzadas <i>L</i>–<i>R</i> forman la <b>cadena divisoria</b>, una poligonal monótona que separa V(L) de V(R).</li>
+      aristas cruzadas <i>L</i>–<i>R</i> forman la cadena divisoria, una poligonal monótona que separa V(L) de V(R).</li>
   </ol>
   <p>Así el coste cumple T(n) = 2T(n/2) + O(n), es decir, T(n) = O(n log n). Todo el algoritmo es recursivo: la división, la búsqueda de la
     tangente, la costura y la poda. Las funciones geométricas son las de la Práctica 1 (<code>areaSignada</code>, <code>enCirculo</code>,
     <code>mediatriz</code>, <code>circuncentro</code>, <code>puntoMedio</code>, <code>dist</code>).</p>
-</div></section>
+</section>
 
-<section id="instrucciones"><div class="ancho">
+<section id="instrucciones">
   <h2>Instrucciones</h2>
-  <ol class="pasos">
-    <li>Pulsa <b>“Lanzar applet interactiva ahora”</b> en el apartado siguiente. El código se ejecuta en el servidor público de
-      SageMathCell, así que hace falta conexión a internet. La primera ejecución tarda unos segundos.</li>
-    <li>Con los <b>deslizadores</b> eliges los parámetros. El dibujo se actualiza solo:</li>
-  </ol>
+  <p>Pulsa <i>Ejecutar applet</i> en el apartado <a href="#applet">Applet interactiva</a>. El código se ejecuta en el servidor público de
+    SageMathCell, así que hace falta conexión a internet; la primera ejecución tarda unos segundos. Después, el dibujo
+    se actualiza solo al cambiar cualquiera de los controles de la tabla 1.</p>
   <table>
     <tr><th>Control</th><th>Qué hace</th></tr>
     <tr><td>Número de puntos</td><td>Tamaño de la nube, de 2 a 400 puntos.</td></tr>
     <tr><td>Distribución</td><td>Uniforme en el cuadrado, normal, sobre una circunferencia (todos los puntos cocirculares) o en rejilla (muchos casos degenerados).</td></tr>
     <tr><td>Semilla</td><td>Cambia la nube aleatoria. Con la misma semilla sale la misma nube.</td></tr>
-    <tr><td>Puntos a mano</td><td>Escribe tus propios puntos, por ejemplo <code>(0,0),(4,1),(2,3),(1,5)</code>. Si el cuadro no está vacío, se ignoran la distribución y la semilla. Con coordenadas enteras los cálculos son exactos.</td></tr>
+    <tr><td>Puntos a mano</td><td>Puntos propios, por ejemplo <code>(0,0),(4,1),(2,3),(1,5)</code>. Si el cuadro no está vacío, se ignoran la distribución y la semilla. Con coordenadas enteras los cálculos son exactos.</td></tr>
     <tr><td>Triangulación de Delaunay</td><td>Dibuja en gris discontinuo el grafo dual.</td></tr>
     <tr><td>Círculos vacíos</td><td>Dibuja el círculo circunscrito de cada triángulo. Ninguno contiene puntos de la nube en su interior.</td></tr>
     <tr><td>Paso de fusión</td><td>0 muestra el diagrama final. Con un valor k ≥ 1 se ve la fusión número k, en el orden en que la hace la recursión:
-        <span class="leyenda"><span style="background:var(--azul)"></span>V(L)</span>
-        <span class="leyenda"><span style="background:var(--rojo)"></span>V(R)</span>
-        <span class="leyenda"><span style="background:var(--verde)"></span>cadena divisoria</span>.
+        V(L) <span class="leyenda" style="background:var(--azul)"></span>,
+        V(R) <span class="leyenda" style="background:var(--rojo)"></span> y
+        cadena divisoria <span class="leyenda" style="background:var(--verde)"></span>.
         Las primeras fusiones son pequeñas y la última une las dos mitades de toda la nube.</td></tr>
   </table>
-</div></section>
+  <p class="pie-tabla"><b>Tabla 1.</b> Controles de la applet.</p>
+</section>
 
-<section id="applet"><div class="ancho">
-  <h2>Acceso a “Lanzar applet interactiva ahora”</h2>
-  <p class="aviso">Applet SageMath ejecutado con SageMathCell. Si no carga, comprueba la conexión. También puedes ejecutar
-    <code>load('applet_voronoi.sage')</code> en un notebook de Sage con los archivos del repositorio.</p>
+<section id="applet">
+  <h2>Applet interactiva</h2>
+  <p>La applet está escrita en SageMath y se ejecuta con SageMathCell. Si no carga, comprueba la conexión. También se puede
+    ejecutar <code>load('applet_voronoi.sage')</code> en un notebook de Sage con los archivos del repositorio.</p>
   <div class="applet"><div id="celda"><script type="text/x-sage">{{CODIGO}}</script></div></div>
-  <details style="margin-top:18px"><summary>Ver el código completo del applet</summary><pre>{{CODIGO_HTML}}</pre></details>
-</div></section>
+  <details><summary>Ver el código completo de la applet</summary><pre>{{CODIGO_HTML}}</pre></details>
+</section>
 
-<section id="discusion"><div class="ancho">
+<section id="discusion">
   <h2>Discusión y aplicaciones reales</h2>
 
-  <h3>Coste y comparación</h3>
+  <h3 id="coste">Coste y comparación con otros métodos</h3>
   <table>
     <tr><th>Método</th><th>Coste</th><th>Idea</th></tr>
     <tr><td>Fuerza bruta (recorte de semiplanos)</td><td>O(n² log n)</td><td>Cada región es la intersección de n − 1 semiplanos limitados por mediatrices.</td></tr>
     <tr><td>Incremental (Tema 1)</td><td>O(n²) peor caso</td><td>Se añade un punto cada vez, se localiza su región y se recortan las vecinas.</td></tr>
-    <tr><td><b>Divide y vencerás</b> (este proyecto)</td><td><b>O(n log n)</b></td><td>Dos mitades recursivas y fusión lineal con la cadena divisoria.</td></tr>
-    <tr><td>Barrido de Fortune (1987)</td><td>O(n log n)</td><td>Una recta barre el plano manteniendo una “línea de playa” de parábolas.</td></tr>
+    <tr><td>Divide y vencerás (este proyecto)</td><td>O(n log n)</td><td>Dos mitades recursivas y fusión lineal con la cadena divisoria.</td></tr>
+    <tr><td>Barrido de Fortune [5]</td><td>O(n log n)</td><td>Una recta barre el plano manteniendo una “línea de playa” de parábolas.</td></tr>
   </table>
+  <p class="pie-tabla"><b>Tabla 2.</b> Algoritmos para el diagrama de Voronoi de n puntos.</p>
   <p>La ventaja del divide y vencerás es que la fusión solo recorre la cadena divisoria, que tiene O(n) aristas. Aunque cada
     mitad tenga muchas regiones, no hace falta volver a mirarlas. Además, el mismo algoritmo da la triangulación de Delaunay, la
     envolvente convexa (las aristas exteriores) y el grafo de vecinos más próximos.</p>
 
-  <h3>Casos degenerados y precisión</h3>
-  <p>Con <b>todos los puntos alineados</b> no hay vértices: el diagrama son n − 1 rectas paralelas (pruébalo con
-    <code>(0,0),(1,1),(2,2),(3,3)</code>). Con <b>cuatro o más puntos cocirculares</b> (rejilla, circunferencia) el diagrama tiene vértices de
+  <h3 id="degenerados">Casos degenerados y precisión</h3>
+  <p>Con todos los puntos alineados no hay vértices: el diagrama son n − 1 rectas paralelas (se puede probar con
+    <code>(0,0),(1,1),(2,2),(3,3)</code>). Con cuatro o más puntos cocirculares (rejilla, circunferencia) el diagrama tiene vértices de
     grado mayor que 3 y la triangulación de Delaunay no es única. El algoritmo da una válida, porque <code>enCirculo</code> también
     acepta puntos sobre el borde. Con coordenadas en coma flotante los tests de orientación y de círculo pueden equivocarse por redondeo
-    si los puntos están casi alineados. Si se introducen enteros o racionales, Sage calcula de forma <b>exacta</b>.
+    si los puntos están casi alineados; si se introducen enteros o racionales, Sage calcula de forma exacta.
     Las regiones de los puntos de la envolvente convexa no están acotadas: en el dibujo sus aristas son semirrectas recortadas por la ventana.</p>
 
-  <h3>Aplicaciones reales</h3>
-  <div class="tarjetas">
-    <div><b>Epidemiología</b>En 1854 John Snow localizó el foco del cólera de Londres, la fuente de Broad Street, viendo qué casos caían en la región de cada fuente.</div>
-    <div><b>Servicios más cercanos</b>Áreas de influencia de hospitales, colegios, farmacias o estaciones de bomberos: a cada casa le toca el centro de su región.</div>
-    <div><b>Telecomunicaciones</b>Cobertura de antenas de telefonía: cada móvil se conecta a la antena más cercana, es decir, a la de su región de Voronoi.</div>
-    <div><b>Meteorología e hidrología</b>Polígonos de Thiessen: la lluvia media de una cuenca se estima ponderando cada pluviómetro por el área de su región.</div>
-    <div><b>Robótica</b>Las aristas de Voronoi de los obstáculos son los caminos que se alejan al máximo de ellos: rutas seguras para un robot.</div>
-    <div><b>Ciencia de materiales y biología</b>Celdas de Wigner-Seitz en cristales, granos de metales, tejidos celulares y territorios de animales.</div>
-    <div><b>Mallado y simulación</b>La triangulación de Delaunay, el dual que calcula el mismo algoritmo, es la base de los mallados de elementos finitos y de los modelos digitales del terreno.</div>
-    <div><b>Gráficos y IA</b>Texturas procedurales (ruido de Worley), búsqueda del vecino más próximo y fronteras de decisión del clasificador 1-NN.</div>
-  </div>
+  <h3 id="aplicaciones">Aplicaciones reales</h3>
+  <p>El diagrama de Voronoi aparece cada vez que hay que repartir el espacio entre varios “centros” según cuál queda más cerca.
+    El libro de Okabe et al. [6] recoge decenas de ejemplos; aquí comentamos los que nos parecen más ilustrativos.</p>
 
-  <h3>Bibliografía</h3>
-  <ul>
-    <li>M. I. Shamos, D. Hoey. <i>Closest-point problems</i>. 16th IEEE Symposium on Foundations of Computer Science, 1975.</li>
-    <li>L. Guibas, J. Stolfi. <i>Primitives for the manipulation of general subdivisions and the computation of Voronoi diagrams</i>. ACM Transactions on Graphics 4(2), 1985.</li>
+  <h4>El cólera de Londres (1854)</h4>
+  <p>Durante el brote del Soho, John Snow marcó en un mapa las muertes por cólera y las bombas
+    de agua del barrio. En la segunda edición de su informe [7] añadió una línea que encierra las casas para las que la bomba de
+    Broad Street era la más cercana andando. Esa línea es, en la práctica, la región de Voronoi de esa bomba (con la distancia medida
+    por las calles), y casi todas las muertes caían dentro. Fue uno de los argumentos para defender que el cólera se transmitía por
+    el agua y no por el aire.</p>
+
+  <h4>Lluvia media de una cuenca</h4>
+  <p>En hidrología se conocen como <i>polígonos de Thiessen</i>, por el meteorólogo que los
+    propuso en 1911 [8]. Si en una cuenca de área <i>A</i> hay pluviómetros que miden P<sub>1</sub>, …, P<sub>n</sub>, cada uno
+    se pondera por el área A<sub>i</sub> de su región de Voronoi recortada a la cuenca:</p>
+  <p class="formula">P̄ = (A<sub>1</sub>P<sub>1</sub> + … + A<sub>n</sub>P<sub>n</sub>) / A.</p>
+  <p>Así, un pluviómetro aislado cuenta más que uno rodeado de otros, que es lo que pide la intuición. El método sigue siendo
+    el estándar cuando las estaciones están repartidas de forma irregular.</p>
+
+  <h4>El centro más cercano</h4>
+  <p>Muchas preguntas prácticas son “¿cuál es el hospital, la farmacia o la antena más próxima a
+    este punto?”. Si se calcula una vez el diagrama de las instalaciones, responder a cada consulta es localizar en qué región cae el punto,
+    lo que se puede hacer en O(log n) [4]. Las regiones también sirven para planificar: una región muy grande indica una zona mal
+    cubierta donde convendría abrir otro centro. En telefonía móvil, las celdas de cobertura de las antenas se modelan de la misma manera
+    como primera aproximación.</p>
+
+  <h4>Rutas seguras para robots</h4>
+  <p>Si los “puntos” son los obstáculos de un recinto, las aristas del diagrama (en su versión
+    generalizada para segmentos y polígonos) son los caminos que se mantienen lo más lejos posible de todos ellos. Ó'Dúnlaing y Yap [9]
+    lo usaron para mover un robot circular: basta llevarlo hasta el diagrama, recorrer sus aristas como si fueran un grafo y salir hacia
+    el destino.</p>
+
+  <h4>Mallados y modelos del terreno</h4>
+  <p>La triangulación de Delaunay, que nuestro algoritmo obtiene a la vez que el diagrama,
+    maximiza el ángulo mínimo entre todas las triangulaciones de los mismos puntos [4]. Evitar triángulos muy estrechos es justo lo que
+    se necesita en los mallados del método de elementos finitos y en los modelos digitales del terreno (TIN), donde se triangulan
+    puntos de cota conocida.</p>
+
+  <p>Hay más ejemplos en física (celdas de Wigner-Seitz de un cristal), en biología (forma de las células de un tejido) y en
+    aprendizaje automático: la frontera de decisión del clasificador del vecino más próximo (1-NN) está formada por aristas del
+    diagrama de Voronoi de los datos de entrenamiento.</p>
+</section>
+
+<section id="referencias">
+  <h2>Referencias</h2>
+  <ol class="refs">
+    <li>M. I. Shamos, D. Hoey. Closest-point problems. <i>16th IEEE Symposium on Foundations of Computer Science</i>, 151–162, 1975.</li>
+    <li>L. Guibas, J. Stolfi. Primitives for the manipulation of general subdivisions and the computation of Voronoi diagrams. <i>ACM Transactions on Graphics</i> 4(2), 74–123, 1985.</li>
     <li>F. Preparata, M. I. Shamos. <i>Computational Geometry: An Introduction</i>, cap. 5. Springer, 1985.</li>
-    <li>M. de Berg, O. Cheong, M. van Kreveld, M. Overmars. <i>Computational Geometry: Algorithms and Applications</i>, cap. 7 y 9. Springer, 2008.</li>
-    <li>S. Fortune. <i>A sweepline algorithm for Voronoi diagrams</i>. Algorithmica 2, 1987.</li>
-  </ul>
-</div></section>
+    <li>M. de Berg, O. Cheong, M. van Kreveld, M. Overmars. <i>Computational Geometry: Algorithms and Applications</i>, 3ª ed., cap. 6, 7 y 9. Springer, 2008.</li>
+    <li>S. Fortune. A sweepline algorithm for Voronoi diagrams. <i>Algorithmica</i> 2, 153–174, 1987.</li>
+    <li>A. Okabe, B. Boots, K. Sugihara, S. N. Chiu. <i>Spatial Tessellations: Concepts and Applications of Voronoi Diagrams</i>, 2ª ed. Wiley, 2000.</li>
+    <li>J. Snow. <i>On the Mode of Communication of Cholera</i>, 2ª ed. John Churchill, Londres, 1855.</li>
+    <li>A. H. Thiessen. Precipitation averages for large areas. <i>Monthly Weather Review</i> 39(7), 1082–1084, 1911.</li>
+    <li>C. Ó'Dúnlaing, C. K. Yap. A “retraction” method for planning the motion of a disc. <i>Journal of Algorithms</i> 6(1), 104–111, 1985.</li>
+  </ol>
+</section>
 
-<footer><div class="ancho">Geometría Computacional · iMAT · Universidad Pontificia Comillas · 2026-2027</div></footer>
+</main>
+
+<footer>Miguel Pajuelo, Alonso Bernabé y Miguel Sobral · Geometría Computacional, iMAT · Universidad Pontificia Comillas, 2026-2027</footer>
 
 <script>
   sagecell.makeSagecell({
     inputLocation: '#celda',
-    evalButtonText: 'Lanzar applet interactiva ahora',
+    evalButtonText: 'Ejecutar applet',
     hide: ['editor', 'fullScreen', 'language', 'permalink', 'sessionFiles', 'sessionTitle', 'done'],
     linked: false
   });
