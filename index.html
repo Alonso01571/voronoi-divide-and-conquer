@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voronoi divide y vencerás</title>
+<!-- ARCHIVO GENERADO: edita web/plantilla.html y ejecuta python construir_web.py -->
+<script src="https://sagecell.sagemath.org/static/embedded_sagecell.js"></script>
+<style>
+  :root { --fondo:#fbfaf7; --texto:#1d2330; --suave:#5b6474; --linea:#e3e0d8; --tarjeta:#ffffff;
+          --verde:#1a9a4a; --azul:#1f6fd1; --rojo:#d1361f; --codigo:#f2f0ea; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#14171d; --texto:#e7e9ee; --suave:#9aa3b2; --linea:#2a2f39; --tarjeta:#1b1f27; --codigo:#20252e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fondo); color:var(--texto); font:17px/1.65 Georgia, "Times New Roman", serif; }
+  header { padding:56px 16px 36px; border-bottom:1px solid var(--linea); }
+  nav { position:sticky; top:0; z-index:5; background:var(--fondo); border-bottom:1px solid var(--linea);
+        display:flex; gap:22px; justify-content:center; flex-wrap:wrap; padding:10px 16px;
+        font:600 14px system-ui, sans-serif; }
+  nav a { color:var(--suave); text-decoration:none; } nav a:hover { color:var(--verde); }
+  .ancho { max-width:860px; margin:0 auto; }
+  section { padding:44px 16px; border-bottom:1px solid var(--linea); }
+  h1 { font-size:clamp(30px, 5vw, 44px); line-height:1.15; margin:6px 0 12px; }
+  h2 { font-size:28px; margin:0 0 18px; }
+  h3 { font:700 15px system-ui, sans-serif; text-transform:uppercase; letter-spacing:.06em; color:var(--suave); margin:28px 0 8px; }
+  .sub { color:var(--suave); font:15px system-ui, sans-serif; }
+  .etiqueta { font:700 13px system-ui, sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--verde); }
+  figure { margin:26px 0; } figure img { width:100%; border:1px solid var(--linea); border-radius:8px; background:#fff; }
+  figcaption { font:14px system-ui, sans-serif; color:var(--suave); margin-top:6px; }
+  ol.pasos { padding-left:22px; } ol.pasos li { margin:8px 0; }
+  .leyenda span { display:inline-block; width:22px; height:4px; border-radius:2px; vertical-align:middle; margin:0 6px 0 2px; }
+  table { border-collapse:collapse; width:100%; font:15px system-ui, sans-serif; margin:12px 0; }
+  td, th { text-align:left; padding:9px 10px; border-bottom:1px solid var(--linea); vertical-align:top; }
+  th { color:var(--suave); font-weight:600; }
+  code, pre { font-family:ui-monospace, Consolas, monospace; font-size:14px; }
+  code { background:var(--codigo); padding:1px 5px; border-radius:4px; }
+  pre { background:var(--codigo); padding:14px; border-radius:8px; overflow:auto; max-height:480px; line-height:1.45; }
+  .applet { background:var(--tarjeta); border:1px solid var(--linea); border-radius:10px; padding:18px; margin-top:18px; }
+  .applet .sagecell_evalButton { font:700 16px system-ui, sans-serif; padding:12px 22px; background:var(--verde);
+        color:#fff; border:0; border-radius:8px; cursor:pointer; }
+  .applet .sagecell_output { color:#1d2330; background:#fff; border-radius:8px; }
+  .aviso { font:14px system-ui, sans-serif; color:var(--suave); }
+  .tarjetas { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
+  .tarjetas div { background:var(--tarjeta); border:1px solid var(--linea); border-radius:10px; padding:14px 16px; font-size:16px; }
+  .tarjetas b { display:block; font:700 15px system-ui, sans-serif; margin-bottom:4px; }
+  details summary { cursor:pointer; font:600 15px system-ui, sans-serif; color:var(--verde); }
+  footer { padding:28px 16px 48px; color:var(--suave); font:14px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+
+<header><div class="ancho">
+  <div class="etiqueta">Geometría Computacional · Proyecto Final 2</div>
+  <h1>Diagrama de Voronoi de una nube de puntos con un algoritmo divide y vencerás</h1>
+  <div class="sub">Grado en Ingeniería Matemática e Inteligencia Artificial (iMAT) · Curso 2026-2027</div>
+</div></header>
+
+<nav>
+  <a href="#introduccion">Introducción</a>
+  <a href="#instrucciones">Instrucciones</a>
+  <a href="#applet">Lanzar applet</a>
+  <a href="#discusion">Discusión y aplicaciones</a>
+</nav>
+
+<section id="introduccion"><div class="ancho">
+  <h2>Introducción</h2>
+  <p>Dada una nube de puntos <i>P</i> = {p<sub>1</sub>, …, p<sub>n</sub>} del plano, la <b>región de Voronoi</b>
+    V(p<sub>i</sub>) es el conjunto de puntos del plano que están más cerca de p<sub>i</sub> que de cualquier otro
+    punto de <i>P</i>. El <b>diagrama de Voronoi</b> es la partición del plano en esas regiones. Sus aristas son trozos de
+    <b>mediatrices</b> entre dos puntos. Sus vértices son <b>circuncentros</b>: puntos a la misma distancia de tres puntos de la nube,
+    con un círculo que no contiene ningún otro punto.</p>
+
+  <figure>
+    <img src="demo_voronoi.png" alt="Diagrama de Voronoi de 40 puntos y su última fusión">
+    <figcaption>Izquierda: diagrama de Voronoi (verde) y su dual, la triangulación de Delaunay (gris).
+      Derecha: último paso de fusión: V(L) en azul, V(R) en rojo y la cadena divisoria en verde.</figcaption>
+  </figure>
+
+  <h3>El algoritmo</h3>
+  <p>Hemos implementado el divide y vencerás de <b>Shamos y Hoey (1975)</b> en la versión de <b>Guibas y Stolfi (1985)</b>,
+    que tiene coste <b>O(n log n)</b> (el óptimo, porque ordenar se reduce a calcular un diagrama de Voronoi). Se usa la estructura
+    <i>quad-edge</i>, que guarda a la vez la triangulación de Delaunay y su dual, el diagrama de Voronoi: cada
+    arista de Delaunay p<sub>i</sub>p<sub>j</sub> corresponde a la arista de Voronoi que está en la mediatriz de p<sub>i</sub>p<sub>j</sub>.</p>
+  <ol class="pasos">
+    <li><b>Ordenar</b> los puntos por la coordenada <i>x</i> (O(n log n), una sola vez).</li>
+    <li><b>Dividir</b> la nube en una mitad izquierda <i>L</i> y una mitad derecha <i>R</i> con una recta vertical.</li>
+    <li><b>Resolver</b> cada mitad recursivamente. Los casos base son 2 puntos (una mediatriz) y 3 puntos (un circuncentro y tres semirrectas).</li>
+    <li><b>Fusionar</b> en O(n): se calcula la <i>tangente inferior común</i> de las dos envolventes convexas y, a partir de ella, se
+      “cose” <i>L</i> con <i>R</i> de abajo arriba. En cada paso se elige el siguiente punto con el <b>test del círculo</b>
+      (<code>enCirculo</code>) y se borran las aristas de <i>L</i> o de <i>R</i> que dejan de cumplirlo. Las mediatrices de las
+      aristas cruzadas <i>L</i>–<i>R</i> forman la <b>cadena divisoria</b>, una poligonal monótona que separa V(L) de V(R).</li>
+  </ol>
+  <p>Así el coste cumple T(n) = 2T(n/2) + O(n), es decir, T(n) = O(n log n). Todo el algoritmo es recursivo: la división, la búsqueda de la
+    tangente, la costura y la poda. Las funciones geométricas son las de la Práctica 1 (<code>areaSignada</code>, <code>enCirculo</code>,
+    <code>mediatriz</code>, <code>circuncentro</code>, <code>puntoMedio</code>, <code>dist</code>).</p>
+</div></section>
+
+<section id="instrucciones"><div class="ancho">
+  <h2>Instrucciones</h2>
+  <ol class="pasos">
+    <li>Pulsa <b>“Lanzar applet interactiva ahora”</b> en el apartado siguiente. El código se ejecuta en el servidor público de
+      SageMathCell, así que hace falta conexión a internet. La primera ejecución tarda unos segundos.</li>
+    <li>Con los <b>deslizadores</b> eliges los parámetros. El dibujo se actualiza solo:</li>
+  </ol>
+  <table>
+    <tr><th>Control</th><th>Qué hace</th></tr>
+    <tr><td>Número de puntos</td><td>Tamaño de la nube, de 2 a 400 puntos.</td></tr>
+    <tr><td>Distribución</td><td>Uniforme en el cuadrado, normal, sobre una circunferencia (todos los puntos cocirculares) o en rejilla (muchos casos degenerados).</td></tr>
+    <tr><td>Semilla</td><td>Cambia la nube aleatoria. Con la misma semilla sale la misma nube.</td></tr>
+    <tr><td>Puntos a mano</td><td>Escribe tus propios puntos, por ejemplo <code>(0,0),(4,1),(2,3),(1,5)</code>. Si el cuadro no está vacío, se ignoran la distribución y la semilla. Con coordenadas enteras los cálculos son exactos.</td></tr>
+    <tr><td>Triangulación de Delaunay</td><td>Dibuja en gris discontinuo el grafo dual.</td></tr>
+    <tr><td>Círculos vacíos</td><td>Dibuja el círculo circunscrito de cada triángulo. Ninguno contiene puntos de la nube en su interior.</td></tr>
+    <tr><td>Paso de fusión</td><td>0 muestra el diagrama final. Con un valor k ≥ 1 se ve la fusión número k, en el orden en que la hace la recursión:
+        <span class="leyenda"><span style="background:var(--azul)"></span>V(L)</span>
+        <span class="leyenda"><span style="background:var(--rojo)"></span>V(R)</span>
+        <span class="leyenda"><span style="background:var(--verde)"></span>cadena divisoria</span>.
+        Las primeras fusiones son pequeñas y la última une las dos mitades de toda la nube.</td></tr>
+  </table>
+</div></section>
+
+<section id="applet"><div class="ancho">
+  <h2>Acceso a “Lanzar applet interactiva ahora”</h2>
+  <p class="aviso">Applet SageMath ejecutado con SageMathCell. Si no carga, comprueba la conexión. También puedes ejecutar
+    <code>load('applet_voronoi.sage')</code> en un notebook de Sage con los archivos del repositorio.</p>
+  <div class="applet"><div id="celda"><script type="text/x-sage"># ===== BibliotecaGC.py =====
+"""Funciones de geometría computacional de la práctica 1.
+
+Requiere SageMath. Guarda este archivo junto al notebook y ejecuta:
+    load("BibliotecaGC.py")
+O bien:
+    from BibliotecaGC import *
+
+Se conservan los algoritmos del notebook, sin ejecutar sus ejemplos.
+Adaptaciones para .py: true/false -> True/False y potencias ^ -> **.
+La demostración pedirVertices(Puntos=1000) se ejecuta solo al llamarla;
+se ha retirado su decorador interactivo para evitar ejecutarla al importar.
+"""
+
+from sage.all import sqrt, matrix, pi, cos, sin, point, circle, show
+from random import random
+
+__all__ = ['dist', 'puntoMedio', 'areaSignada', 'enSegmento', 'enSegmentoII', 'enTriangulo', 'testInterseccionSegmentos', 'testInterseccionRectaSegmento', 'interseccionRectas', 'mediatriz', 'circuncentroI', 'circuncentroII', 'circuncentro', 'enCirculoI', 'enCirculo', 'areaPoligono', 'puntosEnCirculo', 'pedirVertices']
+
+
+def dist(p,q):
+    
+    return sqrt((p[0]-q[0])**2 + (p[1]-q[1])**2)
+
+
+def puntoMedio(p,q):
+     return ([(p[0]+q[0])/2,(p[1]+q[1])/2])
+
+
+def areaSignada(a,b,c):
+    return((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2
+
+
+def enSegmento(p,s):
+    if areaSignada(p,s[0],s[1])!=0:
+        return False
+    return float(dist(p,s[0]))+float(dist(p,s[1]))==float(dist(s[0],s[1]))
+
+
+def enSegmentoII(p,s):
+    if areaSignada(p,s[0],s[1])!=0:
+        return False
+    if s[0][0]<=p[0] and p[0]<=s[1][0] or s[0][0]>=p[0] and p[0]>=s[1][0]:
+        if s[0][1]<=p[1] and p[1]<=s[1][1] or s[0][1]>=p[1] and p[1]>=s[1][1]:
+            return True
+    return False
+
+
+def enTriangulo(p,t):
+    a1=areaSignada(t[0],t[1],p)
+    a2=areaSignada(t[1],t[2],p)
+    a3=areaSignada(t[2],t[0],p)
+    
+    if a1>=0 and a2>=0 and a3>=0 or a1<=0 and a2<=0 and a3<=0:
+        return True
+    else:
+        return False
+
+
+def testInterseccionSegmentos(p,q):
+    if (areaSignada(p[0],p[1],q[0])*areaSignada(p[0],p[1],q[1])<0 and areaSignada(q[0],q[1],p[0])*areaSignada(q[0],q[1],p[1])<0):
+        return(True)
+    else:
+        if enSegmento(p[0],q) or enSegmento(p[1],q) or enSegmento(q[0],p) or enSegmento(q[1],p):
+            return True
+        else:
+            return False
+
+
+def testInterseccionRectaSegmento(r,s):
+    if areaSignada(r[0],r[1],s[0])*areaSignada(r[0],r[1],s[1])>0:
+        return False
+    else:
+        return True
+
+
+def interseccionRectas(r,s):
+    x1=r[1][1]-r[0][1]
+    y1=r[0][0]-r[1][0]
+    x2=s[1][1]-s[0][1]
+    y2=s[0][0]-s[1][0]
+    if x1*y2-x2*y1==0:
+        print("\n* Rectas paralelas. ", end="")
+    else:
+        z1=r[0][0]*r[1][1]-r[0][1]*r[1][0]
+        z2=s[0][0]*s[1][1]-s[0][1]*s[1][0]
+        x=(z1*y2-z2*y1)/(x1*y2-x2*y1)
+        y=(x1*z2-x2*z1)/(x1*y2-x2*y1)
+        return [x,y]
+
+
+def mediatriz(a,b): # Ejercicio de la Práctica 1B
+    
+    if a == b:
+        return
+    ab = [b[0]-a[0],b[1]-a[1]]
+    abo = [-ab[1],ab[0]]
+    m = puntoMedio(a,b)
+    
+    return [m, [m[0]+abo[0],m[1]+abo[1]]]
+
+
+def circuncentroI(a,b,c):
+    mx=2*(b[0]-a[0])
+    my=-2*(a[1]-b[1])
+    m=b[0]**2-a[0]**2+b[1]**2-a[1]**2
+    nx=2*(c[0]-a[0])
+    ny=-2*(a[1]-c[1])
+    n=c[0]**2-a[0]**2+c[1]**2-a[1]**2
+    if mx*ny-nx*my==0:
+        print("puntos alineados")
+        return 
+    x=(m*ny-n*my)/(mx*ny-nx*my)
+    y=(mx*n-nx*m)/(mx*ny-nx*my)
+    return [x,y]
+
+
+def circuncentroII(a,b,c):
+    r=[[(a[0]+b[0])/2,(a[1]+b[1])/2],[(a[0]+b[0])/2+(a[1]-b[1]),((a[1]+b[1])/2)+b[0]-a[0]]]
+    s=[[(a[0]+c[0])/2,(a[1]+c[1])/2],[(a[0]+c[0])/2+(a[1]-c[1]),((a[1]+c[1])/2)+c[0]-a[0]]]
+    return(interseccionRectas(r,s))
+
+
+def circuncentro(a,b,c): # Ejercicio de la Práctica 1B
+    r=mediatriz(a,b)
+    s=mediatriz(b,c)
+    return(interseccionRectas(r,s))
+
+
+def enCirculoI(a,b,c,d):
+    cc=circuncentro(a,b,c)   # Ejercicio de la Práctica 1B
+    if(dist(cc,d)<=dist(cc,a)):
+        return True
+    else:
+        return False
+
+
+def enCirculo(a,b,c,d):
+    
+    t=matrix([[1,1,1],[a[0],b[0],c[0]],[a[1],b[1],c[1]]])
+    dt=t.det()
+    if dt==0:
+        print ("alineados")
+        return 
+    m=matrix([[1,1,1,1],\
+              [a[0],b[0],c[0],d[0]],\
+              [a[1],b[1],c[1],d[1]],\
+              [a[0]**2+a[1]**2,b[0]**2+b[1]**2,c[0]**2+c[1]**2,d[0]**2+d[1]**2]])
+    dm=m.det()
+
+    return dt*dm<=0
+
+
+def areaPoligono(p):
+    
+    area = 0
+    for i in range(1,len(p)-1):
+        area += areaSignada(p[0],p[i],p[i+1])
+    return area
+
+
+def puntosEnCirculo(c,P):
+    
+    cont = 0
+    for i in P:
+        if enCirculo(c[0],c[1],c[2],i):
+            cont +=1
+    return cont
+
+
+def pedirVertices(Puntos=1000):
+    n=Puntos
+    print("n=",n)
+    P = [[random(),random()] for i in range(n)]
+    cc = [0.5+.001*random(),0.5+.001*random()]
+    r = random()/2.
+    a,b,c = float(2*pi)*random() , float(2*pi)*random() ,float(2*pi)*random()
+    c = [[cc[0]+r*cos(a),cc[1]+r*sin(a)],[cc[0]+r*cos(b),cc[1]+r*sin(b)],[cc[0]+r*cos(c),cc[1]+r*sin(c)]]
+    npuntos = puntosEnCirculo(c,P)       
+    print("puntos en el circulo: " ,npuntos )
+    print("Proporcion: {:.15f} ".format(npuntos/float(n)))
+    print("Proporcion: %.15f " % (npuntos/float(n)))
+    print("Area circulo: " , float(pi)*(dist(cc,c[0])**2))
+    show(point(P,size=1)+circle(cc,dist(cc,c[0]),alpha=0.3,fill=2,facecolor="green",edgecolor="blue"))
+
+# ===== voronoi_dyv.py =====
+# -*- coding: utf-8 -*-
+"""Diagrama de Voronoi por DIVIDE Y VENCERAS (Guibas y Stolfi, 1985), O(n log n).
+
+La estructura quad-edge guarda la triangulacion de Delaunay y, a la vez, su dual:
+el diagrama de Voronoi (circuncentros = vertices, trozos de mediatriz = aristas).
+  1. Ordenar los puntos por x.  2. Dividir en mitades L y R.
+  3. Resolver cada mitad recursivamente (casos base de 2 y 3 puntos).
+  4. Fusionar: desde la tangente inferior comun se "cose" L con R hacia arriba;
+     las mediatrices de las aristas cruzadas L-R forman la cadena divisoria.
+Todo el algoritmo es recursivo: tambien la tangente, la costura y la poda.
+"""
+import sys
+from types import SimpleNamespace
+
+sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))
+
+# ---------------- Estructura quad-edge ----------------
+class Arista:
+    def __init__(self, org=None):
+        self.org, self.onext, self.rot = org, self, None
+
+CREADAS = []   # todas las aristas creadas (las borradas quedan con org = None)
+
+def nueva(a, b):
+    q = [Arista(a), Arista(), Arista(b), Arista()]
+    for i in range(4):
+        q[i].rot = q[(i + 1) % 4]
+    q[1].onext, q[3].onext = q[3], q[1]
+    CREADAS.append(q[0])
+    return q[0]
+
+def sym(e):   return e.rot.rot
+def dest(e):  return e.rot.rot.org
+def oprev(e): return e.rot.onext.rot
+def lnext(e): return e.rot.rot.rot.onext.rot
+
+def empalmar(a, b):
+    al, be = a.onext.rot, b.onext.rot
+    a.onext, b.onext, al.onext, be.onext = b.onext, a.onext, be.onext, al.onext
+
+def conectar(a, b):
+    e = nueva(dest(a), b.org)
+    empalmar(e, lnext(a))
+    empalmar(sym(e), b)
+    return e
+
+def borrar(e):
+    empalmar(e, oprev(e))
+    empalmar(sym(e), oprev(sym(e)))
+    e.org = sym(e).org = None
+
+def derecha(p, e):   return areaSignada(p, dest(e), e.org) > 0
+def izquierda(p, e): return areaSignada(p, e.org, dest(e)) > 0
+
+# ---------------- Divide y venceras ----------------
+def dyv(S, fusiones):
+    n = len(S)
+    if n == 2:
+        a = nueva(S[0], S[1])
+        return a, sym(a)
+    if n == 3:
+        a, b = nueva(S[0], S[1]), nueva(S[1], S[2])
+        empalmar(sym(a), b)
+        o = areaSignada(*S)
+        if o < 0:
+            c = conectar(b, a)
+            return sym(c), c
+        if o > 0:
+            conectar(b, a)
+        return a, sym(b)
+    L, R = S[:n // 2], S[n // 2:]                       # DIVIDIR
+    (ldo, ldi), (rdi, rdo) = dyv(L, fusiones), dyv(R, fusiones)
+    ldi, rdi = tangente(ldi, rdi)                       # FUSIONAR
+    base = conectar(sym(rdi), ldi)
+    if ldi.org == ldo.org: ldo = sym(base)
+    if rdi.org == rdo.org: rdo = base
+    cruzadas = [(dest(base), base.org)]
+    coser(base, cruzadas)
+    fusiones.append((L, R, cruzadas))
+    return ldo, rdo
+
+def tangente(ldi, rdi):
+    """Tangente inferior comun de las envolventes de L y R."""
+    if izquierda(rdi.org, ldi): return tangente(lnext(ldi), rdi)
+    if derecha(ldi.org, rdi):   return tangente(ldi, sym(rdi).onext)
+    return ldi, rdi
+
+def podar(base, cand, sig):
+    """Borra las aristas candidatas cuyo circulo contiene al siguiente punto.
+    (enCirculo incluye el borde: por eso se exige que ambos puntos queden
+    estrictamente a la derecha de la base.)"""
+    t = sig(cand)
+    if derecha(dest(cand), base) and derecha(dest(t), base) and \
+            enCirculo(dest(base), base.org, dest(cand), dest(t)):
+        borrar(cand)
+        return podar(base, t, sig)
+    return cand
+
+def coser(base, cruzadas):
+    """Sube por la costura L-R anadiendo una arista cruzada por llamada."""
+    l = podar(base, sym(base).onext, lambda e: e.onext)
+    r = podar(base, oprev(base), oprev)
+    vl, vr = derecha(dest(l), base), derecha(dest(r), base)
+    if not (vl or vr):
+        return                                          # tangente superior
+    if not vl or (vr and enCirculo(dest(l), l.org, r.org, dest(r))):
+        base = conectar(r, sym(base))
+    else:
+        base = conectar(sym(base), sym(l))
+    cruzadas.append((dest(base), base.org))
+    coser(base, cruzadas)
+
+# ---------------- Dual: del Delaunay al Voronoi ----------------
+def triangulo(e):
+    f, g = lnext(e), lnext(lnext(e))
+    if lnext(g) is e and areaSignada(e.org, f.org, g.org) > 0:
+        return tuple(sorted((e.org, f.org, g.org)))
+
+def voronoi(puntos):
+    """Devuelve puntos, triangulos {triangulo: circuncentro}, aristas y fusiones.
+    Cada arista de Voronoi es (tipo, A, B, sitios) con tipo 'segmento' (A-B),
+    'semirrecta' (origen A, direccion B) o 'recta' (punto A, direccion B)."""
+    P = sorted(set(tuple(p) for p in puntos))
+    V = SimpleNamespace(puntos=P, triangulos={}, aristas=[], fusiones=[])
+    if len(P) < 2:
+        return V
+    del CREADAS[:]
+    dyv(P, V.fusiones)
+    def vertice(e):
+        t = triangulo(e)
+        if t and t not in V.triangulos:
+            V.triangulos[t] = circuncentro(*t)
+        return V.triangulos.get(t)
+    for e in CREADAS:
+        p, q = e.org, dest(e)
+        if p is not None:                               # no borrada
+            m, m2 = mediatriz(p, q)
+            d = (m2[0] - m[0], m2[1] - m[1])            # hacia la izquierda de pq
+            i, j = vertice(e), vertice(sym(e))
+            if i and j:  a = ('segmento', i, j)
+            elif i:      a = ('semirrecta', i, (-d[0], -d[1]))
+            elif j:      a = ('semirrecta', j, d)
+            else:        a = ('recta', m, d)
+            V.aristas.append(a + ((p, q),))
+    return V
+
+def trazos(aristas, largo):
+    """Segmentos dibujables: semirrectas y rectas alargadas hasta 'largo'."""
+    res = []
+    for tipo, a, b, _ in aristas:
+        if tipo == 'segmento':
+            res.append((a, b))
+        else:
+            k = largo / float(dist(b, (0, 0)))
+            fin = (a[0] + k * b[0], a[1] + k * b[1])
+            ini = a if tipo == 'semirrecta' else (a[0] - k * b[0], a[1] - k * b[1])
+            res.append((ini, fin))
+    return [((float(p[0]), float(p[1])), (float(q[0]), float(q[1]))) for p, q in res]
+
+def cadena_divisoria(V, k):
+    """Aristas de Voronoi creadas en la fusion k (duales de las aristas cruzadas)."""
+    L, R, cruzadas = V.fusiones[k]
+    cruz = set(frozenset(c) for c in cruzadas)
+    return [a for a in voronoi(L + R).aristas if frozenset(a[3]) in cruz]
+
+# ===== applet_voronoi.sage =====
+# -*- coding: utf-8 -*-
+# Applet SageMath: Diagrama de Voronoi por divide y venceras.
+# Uso:  load('applet_voronoi.sage')   (con voronoi_dyv.py y BibliotecaGC.py en la misma carpeta)
+from random import Random
+
+AZUL, ROJO, VERDE, GRIS = '#1f6fd1', '#d1361f', '#1a9a4a', '#9a9a9a'
+
+def nube(n, tipo, azar):
+    if tipo == 'uniforme':       return [(azar.random(), azar.random()) for _ in range(n)]
+    if tipo == 'normal':         return [(azar.gauss(0, 1), azar.gauss(0, 1)) for _ in range(n)]
+    if tipo == 'circunferencia': return [(cos(t), sin(t)) for t in (float(2 * pi) * azar.random() for _ in range(n))]
+    l = ceil(sqrt(n))
+    return [(i, j) for i in range(l) for j in range(l)][:n]
+
+def lineas(aristas, largo, color, grosor, estilo='-'):
+    return sum((line(s, color=color, thickness=grosor, linestyle=estilo) for s in trazos(aristas, largo)), Graphics())
+
+@interact
+def applet_voronoi(n=slider(2, 400, 1, 30, label='Numero de puntos'),
+                   tipo=selector(['uniforme', 'normal', 'circunferencia', 'rejilla'], label='Distribucion'),
+                   semilla=slider(0, 100, 1, 0, label='Semilla'),
+                   manual=input_box('', type=str, width=50, label='Puntos a mano: (0,0),(1,2),(3,1)'),
+                   ver_delaunay=checkbox(False, label='Triangulacion de Delaunay'),
+                   ver_circulos=checkbox(False, label='Circulos vacios'),
+                   paso=slider(0, 400, 1, 0, label='Paso de fusion (0 = diagrama final)')):
+    V = voronoi(sage_eval('[' + manual + ']') if manual.strip() else nube(n, tipo, Random(int(semilla))))
+    if len(V.puntos) < 2:
+        return print('Hacen falta al menos dos puntos distintos.')
+    xs, ys = [p[0] for p in V.puntos], [p[1] for p in V.puntos]
+    w = float(max(max(xs) - min(xs), max(ys) - min(ys), 1))
+    if paso == 0 or not V.fusiones:
+        g = lineas(V.aristas, 10 * w, VERDE, 1.6) + point(V.puntos, color='black', size=22, zorder=5)
+        if V.triangulos: g += point(list(V.triangulos.values()), color=VERDE, size=12)
+        if ver_delaunay: g += sum((line(a[3], color=GRIS, linestyle='--') for a in V.aristas), Graphics())
+        if ver_circulos: g += sum((circle(c, dist(c, t[0]), color=GRIS, thickness=0.4) for t, c in V.triangulos.items()), Graphics())
+        titulo = '%d puntos: %d vertices y %d aristas de Voronoi' % (len(V.puntos), len(set(map(tuple, V.triangulos.values()))), len(V.aristas))
+    else:
+        k = min(paso, len(V.fusiones)) - 1
+        L, R, cruzadas = V.fusiones[k]
+        g = lineas(voronoi(L).aristas, 10 * w, AZUL, 0.9) + lineas(voronoi(R).aristas, 10 * w, ROJO, 0.9)
+        g += lineas(cadena_divisoria(V, k), 10 * w, VERDE, 2.6)
+        g += sum((line(c, color=GRIS, linestyle='--') for c in cruzadas), Graphics())
+        g += point(V.puntos, color='#cccccc', size=14) + point(L, color=AZUL, size=24, zorder=5) + point(R, color=ROJO, size=24, zorder=5)
+        titulo = 'Fusion %d de %d: |L| = %d, |R| = %d, %d aristas cruzadas' % (k + 1, len(V.fusiones), len(L), len(R), len(cruzadas))
+    g.show(xmin=min(xs) - w / 6, xmax=max(xs) + w / 6, ymin=min(ys) - w / 6, ymax=max(ys) + w / 6,
+           aspect_ratio=1, axes=False, frame=True, figsize=7, title=titulo)
+</script></div></div>
+  <details style="margin-top:18px"><summary>Ver el código completo del applet</summary><pre># ===== BibliotecaGC.py =====
+&quot;&quot;&quot;Funciones de geometría computacional de la práctica 1.
+
+Requiere SageMath. Guarda este archivo junto al notebook y ejecuta:
+    load(&quot;BibliotecaGC.py&quot;)
+O bien:
+    from BibliotecaGC import *
+
+Se conservan los algoritmos del notebook, sin ejecutar sus ejemplos.
+Adaptaciones para .py: true/false -&gt; True/False y potencias ^ -&gt; **.
+La demostración pedirVertices(Puntos=1000) se ejecuta solo al llamarla;
+se ha retirado su decorador interactivo para evitar ejecutarla al importar.
+&quot;&quot;&quot;
+
+from sage.all import sqrt, matrix, pi, cos, sin, point, circle, show
+from random import random
+
+__all__ = [&#x27;dist&#x27;, &#x27;puntoMedio&#x27;, &#x27;areaSignada&#x27;, &#x27;enSegmento&#x27;, &#x27;enSegmentoII&#x27;, &#x27;enTriangulo&#x27;, &#x27;testInterseccionSegmentos&#x27;, &#x27;testInterseccionRectaSegmento&#x27;, &#x27;interseccionRectas&#x27;, &#x27;mediatriz&#x27;, &#x27;circuncentroI&#x27;, &#x27;circuncentroII&#x27;, &#x27;circuncentro&#x27;, &#x27;enCirculoI&#x27;, &#x27;enCirculo&#x27;, &#x27;areaPoligono&#x27;, &#x27;puntosEnCirculo&#x27;, &#x27;pedirVertices&#x27;]
+
+
+def dist(p,q):
+    
+    return sqrt((p[0]-q[0])**2 + (p[1]-q[1])**2)
+
+
+def puntoMedio(p,q):
+     return ([(p[0]+q[0])/2,(p[1]+q[1])/2])
+
+
+def areaSignada(a,b,c):
+    return((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))/2
+
+
+def enSegmento(p,s):
+    if areaSignada(p,s[0],s[1])!=0:
+        return False
+    return float(dist(p,s[0]))+float(dist(p,s[1]))==float(dist(s[0],s[1]))
+
+
+def enSegmentoII(p,s):
+    if areaSignada(p,s[0],s[1])!=0:
+        return False
+    if s[0][0]&lt;=p[0] and p[0]&lt;=s[1][0] or s[0][0]&gt;=p[0] and p[0]&gt;=s[1][0]:
+        if s[0][1]&lt;=p[1] and p[1]&lt;=s[1][1] or s[0][1]&gt;=p[1] and p[1]&gt;=s[1][1]:
+            return True
+    return False
+
+
+def enTriangulo(p,t):
+    a1=areaSignada(t[0],t[1],p)
+    a2=areaSignada(t[1],t[2],p)
+    a3=areaSignada(t[2],t[0],p)
+    
+    if a1&gt;=0 and a2&gt;=0 and a3&gt;=0 or a1&lt;=0 and a2&lt;=0 and a3&lt;=0:
+        return True
+    else:
+        return False
+
+
+def testInterseccionSegmentos(p,q):
+    if (areaSignada(p[0],p[1],q[0])*areaSignada(p[0],p[1],q[1])&lt;0 and areaSignada(q[0],q[1],p[0])*areaSignada(q[0],q[1],p[1])&lt;0):
+        return(True)
+    else:
+        if enSegmento(p[0],q) or enSegmento(p[1],q) or enSegmento(q[0],p) or enSegmento(q[1],p):
+            return True
+        else:
+            return False
+
+
+def testInterseccionRectaSegmento(r,s):
+    if areaSignada(r[0],r[1],s[0])*areaSignada(r[0],r[1],s[1])&gt;0:
+        return False
+    else:
+        return True
+
+
+def interseccionRectas(r,s):
+    x1=r[1][1]-r[0][1]
+    y1=r[0][0]-r[1][0]
+    x2=s[1][1]-s[0][1]
+    y2=s[0][0]-s[1][0]
+    if x1*y2-x2*y1==0:
+        print(&quot;\n* Rectas paralelas. &quot;, end=&quot;&quot;)
+    else:
+        z1=r[0][0]*r[1][1]-r[0][1]*r[1][0]
+        z2=s[0][0]*s[1][1]-s[0][1]*s[1][0]
+        x=(z1*y2-z2*y1)/(x1*y2-x2*y1)
+        y=(x1*z2-x2*z1)/(x1*y2-x2*y1)
+        return [x,y]
+
+
+def mediatriz(a,b): # Ejercicio de la Práctica 1B
+    
+    if a == b:
+        return
+    ab = [b[0]-a[0],b[1]-a[1]]
+    abo = [-ab[1],ab[0]]
+    m = puntoMedio(a,b)
+    
+    return [m, [m[0]+abo[0],m[1]+abo[1]]]
+
+
+def circuncentroI(a,b,c):
+    mx=2*(b[0]-a[0])
+    my=-2*(a[1]-b[1])
+    m=b[0]**2-a[0]**2+b[1]**2-a[1]**2
+    nx=2*(c[0]-a[0])
+    ny=-2*(a[1]-c[1])
+    n=c[0]**2-a[0]**2+c[1]**2-a[1]**2
+    if mx*ny-nx*my==0:
+        print(&quot;puntos alineados&quot;)
+        return 
+    x=(m*ny-n*my)/(mx*ny-nx*my)
+    y=(mx*n-nx*m)/(mx*ny-nx*my)
+    return [x,y]
+
+
+def circuncentroII(a,b,c):
+    r=[[(a[0]+b[0])/2,(a[1]+b[1])/2],[(a[0]+b[0])/2+(a[1]-b[1]),((a[1]+b[1])/2)+b[0]-a[0]]]
+    s=[[(a[0]+c[0])/2,(a[1]+c[1])/2],[(a[0]+c[0])/2+(a[1]-c[1]),((a[1]+c[1])/2)+c[0]-a[0]]]
+    return(interseccionRectas(r,s))
+
+
+def circuncentro(a,b,c): # Ejercicio de la Práctica 1B
+    r=mediatriz(a,b)
+    s=mediatriz(b,c)
+    return(interseccionRectas(r,s))
+
+
+def enCirculoI(a,b,c,d):
+    cc=circuncentro(a,b,c)   # Ejercicio de la Práctica 1B
+    if(dist(cc,d)&lt;=dist(cc,a)):
+        return True
+    else:
+        return False
+
+
+def enCirculo(a,b,c,d):
+    
+    t=matrix([[1,1,1],[a[0],b[0],c[0]],[a[1],b[1],c[1]]])
+    dt=t.det()
+    if dt==0:
+        print (&quot;alineados&quot;)
+        return 
+    m=matrix([[1,1,1,1],\
+              [a[0],b[0],c[0],d[0]],\
+              [a[1],b[1],c[1],d[1]],\
+              [a[0]**2+a[1]**2,b[0]**2+b[1]**2,c[0]**2+c[1]**2,d[0]**2+d[1]**2]])
+    dm=m.det()
+
+    return dt*dm&lt;=0
+
+
+def areaPoligono(p):
+    
+    area = 0
+    for i in range(1,len(p)-1):
+        area += areaSignada(p[0],p[i],p[i+1])
+    return area
+
+
+def puntosEnCirculo(c,P):
+    
+    cont = 0
+    for i in P:
+        if enCirculo(c[0],c[1],c[2],i):
+            cont +=1
+    return cont
+
+
+def pedirVertices(Puntos=1000):
+    n=Puntos
+    print(&quot;n=&quot;,n)
+    P = [[random(),random()] for i in range(n)]
+    cc = [0.5+.001*random(),0.5+.001*random()]
+    r = random()/2.
+    a,b,c = float(2*pi)*random() , float(2*pi)*random() ,float(2*pi)*random()
+    c = [[cc[0]+r*cos(a),cc[1]+r*sin(a)],[cc[0]+r*cos(b),cc[1]+r*sin(b)],[cc[0]+r*cos(c),cc[1]+r*sin(c)]]
+    npuntos = puntosEnCirculo(c,P)       
+    print(&quot;puntos en el circulo: &quot; ,npuntos )
+    print(&quot;Proporcion: {:.15f} &quot;.format(npuntos/float(n)))
+    print(&quot;Proporcion: %.15f &quot; % (npuntos/float(n)))
+    print(&quot;Area circulo: &quot; , float(pi)*(dist(cc,c[0])**2))
+    show(point(P,size=1)+circle(cc,dist(cc,c[0]),alpha=0.3,fill=2,facecolor=&quot;green&quot;,edgecolor=&quot;blue&quot;))
+
+# ===== voronoi_dyv.py =====
+# -*- coding: utf-8 -*-
+&quot;&quot;&quot;Diagrama de Voronoi por DIVIDE Y VENCERAS (Guibas y Stolfi, 1985), O(n log n).
+
+La estructura quad-edge guarda la triangulacion de Delaunay y, a la vez, su dual:
+el diagrama de Voronoi (circuncentros = vertices, trozos de mediatriz = aristas).
+  1. Ordenar los puntos por x.  2. Dividir en mitades L y R.
+  3. Resolver cada mitad recursivamente (casos base de 2 y 3 puntos).
+  4. Fusionar: desde la tangente inferior comun se &quot;cose&quot; L con R hacia arriba;
+     las mediatrices de las aristas cruzadas L-R forman la cadena divisoria.
+Todo el algoritmo es recursivo: tambien la tangente, la costura y la poda.
+&quot;&quot;&quot;
+import sys
+from types import SimpleNamespace
+
+sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))
+
+# ---------------- Estructura quad-edge ----------------
+class Arista:
+    def __init__(self, org=None):
+        self.org, self.onext, self.rot = org, self, None
+
+CREADAS = []   # todas las aristas creadas (las borradas quedan con org = None)
+
+def nueva(a, b):
+    q = [Arista(a), Arista(), Arista(b), Arista()]
+    for i in range(4):
+        q[i].rot = q[(i + 1) % 4]
+    q[1].onext, q[3].onext = q[3], q[1]
+    CREADAS.append(q[0])
+    return q[0]
+
+def sym(e):   return e.rot.rot
+def dest(e):  return e.rot.rot.org
+def oprev(e): return e.rot.onext.rot
+def lnext(e): return e.rot.rot.rot.onext.rot
+
+def empalmar(a, b):
+    al, be = a.onext.rot, b.onext.rot
+    a.onext, b.onext, al.onext, be.onext = b.onext, a.onext, be.onext, al.onext
+
+def conectar(a, b):
+    e = nueva(dest(a), b.org)
+    empalmar(e, lnext(a))
+    empalmar(sym(e), b)
+    return e
+
+def borrar(e):
+    empalmar(e, oprev(e))
+    empalmar(sym(e), oprev(sym(e)))
+    e.org = sym(e).org = None
+
+def derecha(p, e):   return areaSignada(p, dest(e), e.org) &gt; 0
+def izquierda(p, e): return areaSignada(p, e.org, dest(e)) &gt; 0
+
+# ---------------- Divide y venceras ----------------
+def dyv(S, fusiones):
+    n = len(S)
+    if n == 2:
+        a = nueva(S[0], S[1])
+        return a, sym(a)
+    if n == 3:
+        a, b = nueva(S[0], S[1]), nueva(S[1], S[2])
+        empalmar(sym(a), b)
+        o = areaSignada(*S)
+        if o &lt; 0:
+            c = conectar(b, a)
+            return sym(c), c
+        if o &gt; 0:
+            conectar(b, a)
+        return a, sym(b)
+    L, R = S[:n // 2], S[n // 2:]                       # DIVIDIR
+    (ldo, ldi), (rdi, rdo) = dyv(L, fusiones), dyv(R, fusiones)
+    ldi, rdi = tangente(ldi, rdi)                       # FUSIONAR
+    base = conectar(sym(rdi), ldi)
+    if ldi.org == ldo.org: ldo = sym(base)
+    if rdi.org == rdo.org: rdo = base
+    cruzadas = [(dest(base), base.org)]
+    coser(base, cruzadas)
+    fusiones.append((L, R, cruzadas))
+    return ldo, rdo
+
+def tangente(ldi, rdi):
+    &quot;&quot;&quot;Tangente inferior comun de las envolventes de L y R.&quot;&quot;&quot;
+    if izquierda(rdi.org, ldi): return tangente(lnext(ldi), rdi)
+    if derecha(ldi.org, rdi):   return tangente(ldi, sym(rdi).onext)
+    return ldi, rdi
+
+def podar(base, cand, sig):
+    &quot;&quot;&quot;Borra las aristas candidatas cuyo circulo contiene al siguiente punto.
+    (enCirculo incluye el borde: por eso se exige que ambos puntos queden
+    estrictamente a la derecha de la base.)&quot;&quot;&quot;
+    t = sig(cand)
+    if derecha(dest(cand), base) and derecha(dest(t), base) and \
+            enCirculo(dest(base), base.org, dest(cand), dest(t)):
+        borrar(cand)
+        return podar(base, t, sig)
+    return cand
+
+def coser(base, cruzadas):
+    &quot;&quot;&quot;Sube por la costura L-R anadiendo una arista cruzada por llamada.&quot;&quot;&quot;
+    l = podar(base, sym(base).onext, lambda e: e.onext)
+    r = podar(base, oprev(base), oprev)
+    vl, vr = derecha(dest(l), base), derecha(dest(r), base)
+    if not (vl or vr):
+        return                                          # tangente superior
+    if not vl or (vr and enCirculo(dest(l), l.org, r.org, dest(r))):
+        base = conectar(r, sym(base))
+    else:
+        base = conectar(sym(base), sym(l))
+    cruzadas.append((dest(base), base.org))
+    coser(base, cruzadas)
+
+# ---------------- Dual: del Delaunay al Voronoi ----------------
+def triangulo(e):
+    f, g = lnext(e), lnext(lnext(e))
+    if lnext(g) is e and areaSignada(e.org, f.org, g.org) &gt; 0:
+        return tuple(sorted((e.org, f.org, g.org)))
+
+def voronoi(puntos):
+    &quot;&quot;&quot;Devuelve puntos, triangulos {triangulo: circuncentro}, aristas y fusiones.
+    Cada arista de Voronoi es (tipo, A, B, sitios) con tipo &#x27;segmento&#x27; (A-B),
+    &#x27;semirrecta&#x27; (origen A, direccion B) o &#x27;recta&#x27; (punto A, direccion B).&quot;&quot;&quot;
+    P = sorted(set(tuple(p) for p in puntos))
+    V = SimpleNamespace(puntos=P, triangulos={}, aristas=[], fusiones=[])
+    if len(P) &lt; 2:
+        return V
+    del CREADAS[:]
+    dyv(P, V.fusiones)
+    def vertice(e):
+        t = triangulo(e)
+        if t and t not in V.triangulos:
+            V.triangulos[t] = circuncentro(*t)
+        return V.triangulos.get(t)
+    for e in CREADAS:
+        p, q = e.org, dest(e)
+        if p is not None:                               # no borrada
+            m, m2 = mediatriz(p, q)
+            d = (m2[0] - m[0], m2[1] - m[1])            # hacia la izquierda de pq
+            i, j = vertice(e), vertice(sym(e))
+            if i and j:  a = (&#x27;segmento&#x27;, i, j)
+            elif i:      a = (&#x27;semirrecta&#x27;, i, (-d[0], -d[1]))
+            elif j:      a = (&#x27;semirrecta&#x27;, j, d)
+            else:        a = (&#x27;recta&#x27;, m, d)
+            V.aristas.append(a + ((p, q),))
+    return V
+
+def trazos(aristas, largo):
+    &quot;&quot;&quot;Segmentos dibujables: semirrectas y rectas alargadas hasta &#x27;largo&#x27;.&quot;&quot;&quot;
+    res = []
+    for tipo, a, b, _ in aristas:
+        if tipo == &#x27;segmento&#x27;:
+            res.append((a, b))
+        else:
+            k = largo / float(dist(b, (0, 0)))
+            fin = (a[0] + k * b[0], a[1] + k * b[1])
+            ini = a if tipo == &#x27;semirrecta&#x27; else (a[0] - k * b[0], a[1] - k * b[1])
+            res.append((ini, fin))
+    return [((float(p[0]), float(p[1])), (float(q[0]), float(q[1]))) for p, q in res]
+
+def cadena_divisoria(V, k):
+    &quot;&quot;&quot;Aristas de Voronoi creadas en la fusion k (duales de las aristas cruzadas).&quot;&quot;&quot;
+    L, R, cruzadas = V.fusiones[k]
+    cruz = set(frozenset(c) for c in cruzadas)
+    return [a for a in voronoi(L + R).aristas if frozenset(a[3]) in cruz]
+
+# ===== applet_voronoi.sage =====
+# -*- coding: utf-8 -*-
+# Applet SageMath: Diagrama de Voronoi por divide y venceras.
+# Uso:  load(&#x27;applet_voronoi.sage&#x27;)   (con voronoi_dyv.py y BibliotecaGC.py en la misma carpeta)
+from random import Random
+
+AZUL, ROJO, VERDE, GRIS = &#x27;#1f6fd1&#x27;, &#x27;#d1361f&#x27;, &#x27;#1a9a4a&#x27;, &#x27;#9a9a9a&#x27;
+
+def nube(n, tipo, azar):
+    if tipo == &#x27;uniforme&#x27;:       return [(azar.random(), azar.random()) for _ in range(n)]
+    if tipo == &#x27;normal&#x27;:         return [(azar.gauss(0, 1), azar.gauss(0, 1)) for _ in range(n)]
+    if tipo == &#x27;circunferencia&#x27;: return [(cos(t), sin(t)) for t in (float(2 * pi) * azar.random() for _ in range(n))]
+    l = ceil(sqrt(n))
+    return [(i, j) for i in range(l) for j in range(l)][:n]
+
+def lineas(aristas, largo, color, grosor, estilo=&#x27;-&#x27;):
+    return sum((line(s, color=color, thickness=grosor, linestyle=estilo) for s in trazos(aristas, largo)), Graphics())
+
+@interact
+def applet_voronoi(n=slider(2, 400, 1, 30, label=&#x27;Numero de puntos&#x27;),
+                   tipo=selector([&#x27;uniforme&#x27;, &#x27;normal&#x27;, &#x27;circunferencia&#x27;, &#x27;rejilla&#x27;], label=&#x27;Distribucion&#x27;),
+                   semilla=slider(0, 100, 1, 0, label=&#x27;Semilla&#x27;),
+                   manual=input_box(&#x27;&#x27;, type=str, width=50, label=&#x27;Puntos a mano: (0,0),(1,2),(3,1)&#x27;),
+                   ver_delaunay=checkbox(False, label=&#x27;Triangulacion de Delaunay&#x27;),
+                   ver_circulos=checkbox(False, label=&#x27;Circulos vacios&#x27;),
+                   paso=slider(0, 400, 1, 0, label=&#x27;Paso de fusion (0 = diagrama final)&#x27;)):
+    V = voronoi(sage_eval(&#x27;[&#x27; + manual + &#x27;]&#x27;) if manual.strip() else nube(n, tipo, Random(int(semilla))))
+    if len(V.puntos) &lt; 2:
+        return print(&#x27;Hacen falta al menos dos puntos distintos.&#x27;)
+    xs, ys = [p[0] for p in V.puntos], [p[1] for p in V.puntos]
+    w = float(max(max(xs) - min(xs), max(ys) - min(ys), 1))
+    if paso == 0 or not V.fusiones:
+        g = lineas(V.aristas, 10 * w, VERDE, 1.6) + point(V.puntos, color=&#x27;black&#x27;, size=22, zorder=5)
+        if V.triangulos: g += point(list(V.triangulos.values()), color=VERDE, size=12)
+        if ver_delaunay: g += sum((line(a[3], color=GRIS, linestyle=&#x27;--&#x27;) for a in V.aristas), Graphics())
+        if ver_circulos: g += sum((circle(c, dist(c, t[0]), color=GRIS, thickness=0.4) for t, c in V.triangulos.items()), Graphics())
+        titulo = &#x27;%d puntos: %d vertices y %d aristas de Voronoi&#x27; % (len(V.puntos), len(set(map(tuple, V.triangulos.values()))), len(V.aristas))
+    else:
+        k = min(paso, len(V.fusiones)) - 1
+        L, R, cruzadas = V.fusiones[k]
+        g = lineas(voronoi(L).aristas, 10 * w, AZUL, 0.9) + lineas(voronoi(R).aristas, 10 * w, ROJO, 0.9)
+        g += lineas(cadena_divisoria(V, k), 10 * w, VERDE, 2.6)
+        g += sum((line(c, color=GRIS, linestyle=&#x27;--&#x27;) for c in cruzadas), Graphics())
+        g += point(V.puntos, color=&#x27;#cccccc&#x27;, size=14) + point(L, color=AZUL, size=24, zorder=5) + point(R, color=ROJO, size=24, zorder=5)
+        titulo = &#x27;Fusion %d de %d: |L| = %d, |R| = %d, %d aristas cruzadas&#x27; % (k + 1, len(V.fusiones), len(L), len(R), len(cruzadas))
+    g.show(xmin=min(xs) - w / 6, xmax=max(xs) + w / 6, ymin=min(ys) - w / 6, ymax=max(ys) + w / 6,
+           aspect_ratio=1, axes=False, frame=True, figsize=7, title=titulo)
+</pre></details>
+</div></section>
+
+<section id="discusion"><div class="ancho">
+  <h2>Discusión y aplicaciones reales</h2>
+
+  <h3>Coste y comparación</h3>
+  <table>
+    <tr><th>Método</th><th>Coste</th><th>Idea</th></tr>
+    <tr><td>Fuerza bruta (recorte de semiplanos)</td><td>O(n² log n)</td><td>Cada región es la intersección de n − 1 semiplanos limitados por mediatrices.</td></tr>
+    <tr><td>Incremental (Tema 1)</td><td>O(n²) peor caso</td><td>Se añade un punto cada vez, se localiza su región y se recortan las vecinas.</td></tr>
+    <tr><td><b>Divide y vencerás</b> (este proyecto)</td><td><b>O(n log n)</b></td><td>Dos mitades recursivas y fusión lineal con la cadena divisoria.</td></tr>
+    <tr><td>Barrido de Fortune (1987)</td><td>O(n log n)</td><td>Una recta barre el plano manteniendo una “línea de playa” de parábolas.</td></tr>
+  </table>
+  <p>La ventaja del divide y vencerás es que la fusión solo recorre la cadena divisoria, que tiene O(n) aristas. Aunque cada
+    mitad tenga muchas regiones, no hace falta volver a mirarlas. Además, el mismo algoritmo da la triangulación de Delaunay, la
+    envolvente convexa (las aristas exteriores) y el grafo de vecinos más próximos.</p>
+
+  <h3>Casos degenerados y precisión</h3>
+  <p>Con <b>todos los puntos alineados</b> no hay vértices: el diagrama son n − 1 rectas paralelas (pruébalo con
+    <code>(0,0),(1,1),(2,2),(3,3)</code>). Con <b>cuatro o más puntos cocirculares</b> (rejilla, circunferencia) el diagrama tiene vértices de
+    grado mayor que 3 y la triangulación de Delaunay no es única. El algoritmo da una válida, porque <code>enCirculo</code> también
+    acepta puntos sobre el borde. Con coordenadas en coma flotante los tests de orientación y de círculo pueden equivocarse por redondeo
+    si los puntos están casi alineados. Si se introducen enteros o racionales, Sage calcula de forma <b>exacta</b>.
+    Las regiones de los puntos de la envolvente convexa no están acotadas: en el dibujo sus aristas son semirrectas recortadas por la ventana.</p>
+
+  <h3>Aplicaciones reales</h3>
+  <div class="tarjetas">
+    <div><b>Epidemiología</b>En 1854 John Snow localizó el foco del cólera de Londres, la fuente de Broad Street, viendo qué casos caían en la región de cada fuente.</div>
+    <div><b>Servicios más cercanos</b>Áreas de influencia de hospitales, colegios, farmacias o estaciones de bomberos: a cada casa le toca el centro de su región.</div>
+    <div><b>Telecomunicaciones</b>Cobertura de antenas de telefonía: cada móvil se conecta a la antena más cercana, es decir, a la de su región de Voronoi.</div>
+    <div><b>Meteorología e hidrología</b>Polígonos de Thiessen: la lluvia media de una cuenca se estima ponderando cada pluviómetro por el área de su región.</div>
+    <div><b>Robótica</b>Las aristas de Voronoi de los obstáculos son los caminos que se alejan al máximo de ellos: rutas seguras para un robot.</div>
+    <div><b>Ciencia de materiales y biología</b>Celdas de Wigner-Seitz en cristales, granos de metales, tejidos celulares y territorios de animales.</div>
+    <div><b>Mallado y simulación</b>La triangulación de Delaunay, el dual que calcula el mismo algoritmo, es la base de los mallados de elementos finitos y de los modelos digitales del terreno.</div>
+    <div><b>Gráficos y IA</b>Texturas procedurales (ruido de Worley), búsqueda del vecino más próximo y fronteras de decisión del clasificador 1-NN.</div>
+  </div>
+
+  <h3>Bibliografía</h3>
+  <ul>
+    <li>M. I. Shamos, D. Hoey. <i>Closest-point problems</i>. 16th IEEE Symposium on Foundations of Computer Science, 1975.</li>
+    <li>L. Guibas, J. Stolfi. <i>Primitives for the manipulation of general subdivisions and the computation of Voronoi diagrams</i>. ACM Transactions on Graphics 4(2), 1985.</li>
+    <li>F. Preparata, M. I. Shamos. <i>Computational Geometry: An Introduction</i>, cap. 5. Springer, 1985.</li>
+    <li>M. de Berg, O. Cheong, M. van Kreveld, M. Overmars. <i>Computational Geometry: Algorithms and Applications</i>, cap. 7 y 9. Springer, 2008.</li>
+    <li>S. Fortune. <i>A sweepline algorithm for Voronoi diagrams</i>. Algorithmica 2, 1987.</li>
+  </ul>
+</div></section>
+
+<footer><div class="ancho">Geometría Computacional · iMAT · Universidad Pontificia Comillas · 2026-2027</div></footer>
+
+<script>
+  sagecell.makeSagecell({
+    inputLocation: '#celda',
+    evalButtonText: 'Lanzar applet interactiva ahora',
+    hide: ['editor', 'fullScreen', 'language', 'permalink', 'sessionFiles', 'sessionTitle', 'done'],
+    linked: false
+  });
+</script>
+</body>
+</html>

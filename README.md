@@ -24,6 +24,14 @@ Los vértices de Voronoi son los circuncentros de los triángulos de Delaunay. L
 | `applet_voronoi.sage` | Applet `@interact`: nube aleatoria o puntos a mano, Delaunay, círculos vacíos y paso a paso de las fusiones. |
 | `tests/test_voronoi.py` | Pruebas: comparación con `scipy.spatial.Delaunay`, círculo vacío y casos degenerados. |
 
+## Web interactiva
+
+`index.html` es la web del proyecto (Introducción, Instrucciones, «Lanzar applet interactiva ahora» y Discusión y aplicaciones reales). El applet se ejecuta en SageMathCell, así que basta con abrir el archivo en el navegador con conexión a internet. Se genera a partir de `web/plantilla.html` y de los archivos de código:
+
+```bash
+python construir_web.py
+```
+
 ## Uso (SageMath, con los archivos en la misma carpeta)
 
 ```python
