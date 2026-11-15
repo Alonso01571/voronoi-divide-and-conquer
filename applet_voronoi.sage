@@ -1,93 +1,47 @@
 # -*- coding: utf-8 -*-
-# Applet interactivo SageMath: Diagrama de Voronoi por divide y venceras.
-# Uso en un notebook de Sage:   load('applet_voronoi.sage')
-# (voronoi_dyv.py tiene que estar en la misma carpeta).
-
+# Applet SageMath: Diagrama de Voronoi por divide y venceras.
+# Uso:  load('applet_voronoi.sage')   (con voronoi_dyv.py y BibliotecaGC.py en la misma carpeta)
 load('voronoi_dyv.py')
 
 AZUL, ROJO, VERDE, GRIS = '#1f6fd1', '#d1361f', '#1a9a4a', '#9a9a9a'
 
+def nube(n, tipo):
+    if tipo == 'uniforme':       return [(random(), random()) for _ in range(n)]
+    if tipo == 'normal':         return [(normalvariate(0, 1), normalvariate(0, 1)) for _ in range(n)]
+    if tipo == 'circunferencia': return [(cos(t), sin(t)) for t in (float(2 * pi) * random() for _ in range(n))]
+    l = ceil(sqrt(n))
+    return [(i, j) for i in range(l) for j in range(l)][:n]
 
-def nube(n, distribucion, semilla):
-    set_random_seed(semilla)
-    if distribucion == 'uniforme':
-        return [(random(), random()) for _ in range(n)]
-    if distribucion == 'normal':
-        return [(normalvariate(0, 1), normalvariate(0, 1)) for _ in range(n)]
-    if distribucion == 'circunferencia':
-        return [(cos(t), sin(t)) for t in (2 * pi * random() for _ in range(n))]
-    lado = max(2, ceil(sqrt(n)))          # rejilla
-    return [(i, j) for i in range(lado) for j in range(lado)][:n]
-
-
-def dibujar_aristas(segs, color, grosor):
-    g = Graphics()
-    for p, q in segs:
-        g += line([p, q], color=color, thickness=grosor)
-    return g
-
-
-def dibujo_final(V, caja, ver_delaunay, ver_circulos):
-    g = dibujar_aristas(V.segmentos(caja), VERDE, 1.6)
-    if ver_delaunay:
-        for p, q in V.delaunay:
-            g += line([p, q], color=GRIS, thickness=0.7, linestyle='--')
-    if ver_circulos:
-        for (a, b, c), cc in zip(V.triangulos, V.vertices):
-            r = sqrt((cc[0] - a[0]) ** 2 + (cc[1] - a[1]) ** 2)
-            g += circle(cc, r, color=GRIS, thickness=0.4)
-    if V.vertices:
-        g += point(V.vertices, color=VERDE, size=12)
-    g += point(V.puntos, color='black', size=22, zorder=5)
-    return g
-
-
-def dibujo_paso(V, k, caja):
-    """Paso k de fusion: V(L) en azul, V(R) en rojo y cadena divisoria en verde."""
-    f = V.fusiones[k]
-    VL, VR = Voronoi(f['L']), Voronoi(f['R'])
-    g = dibujar_aristas(VL.segmentos(caja), AZUL, 0.9)
-    g += dibujar_aristas(VR.segmentos(caja), ROJO, 0.9)
-    g += dibujar_aristas(V.cadena_divisoria(k, caja), VERDE, 2.6)
-    for a, b in f['cruzadas']:
-        g += line([a, b], color=GRIS, thickness=0.7, linestyle='--')
-    usados = set(f['L']) | set(f['R'])
-    resto = [p for p in V.puntos if p not in usados]
-    if resto:
-        g += point(resto, color='#cccccc', size=14)
-    g += point(f['L'], color=AZUL, size=24, zorder=5)
-    g += point(f['R'], color=ROJO, size=24, zorder=5)
-    return g
-
+def lineas(aristas, largo, color, grosor, estilo='-'):
+    return sum((line(s, color=color, thickness=grosor, linestyle=estilo) for s in trazos(aristas, largo)), Graphics())
 
 @interact
-def applet_voronoi(
-        n=slider(2, 400, 1, default=30, label='Numero de puntos'),
-        distribucion=selector(['uniforme', 'normal', 'circunferencia', 'rejilla'],
-                              label='Distribucion'),
-        semilla=slider(0, 100, 1, default=0, label='Semilla'),
-        manual=input_box('', type=str, width=50,
-                         label='Puntos a mano (ej: (0,0),(1,2),(3,1))'),
-        ver_delaunay=checkbox(False, label='Ver triangulacion de Delaunay'),
-        ver_circulos=checkbox(False, label='Ver circulos vacios'),
-        paso=slider(0, 400, 1, default=0,
-                    label='Paso de fusion (0 = diagrama final)')):
-    P = sage_eval('[' + manual + ']') if manual.strip() else nube(n, distribucion, semilla)
-    V = Voronoi(P)
+def applet_voronoi(n=slider(2, 400, 1, 30, label='Numero de puntos'),
+                   tipo=selector(['uniforme', 'normal', 'circunferencia', 'rejilla'], label='Distribucion'),
+                   semilla=slider(0, 100, 1, 0, label='Semilla'),
+                   manual=input_box('', type=str, width=50, label='Puntos a mano: (0,0),(1,2),(3,1)'),
+                   ver_delaunay=checkbox(False, label='Triangulacion de Delaunay'),
+                   ver_circulos=checkbox(False, label='Circulos vacios'),
+                   paso=slider(0, 400, 1, 0, label='Paso de fusion (0 = diagrama final)')):
+    set_random_seed(semilla)
+    V = voronoi(sage_eval('[' + manual + ']') if manual.strip() else nube(n, tipo))
     if len(V.puntos) < 2:
-        print('Hacen falta al menos dos puntos distintos.')
-        return
-    caja = caja_de(V.puntos)
-    total = len(V.fusiones)
-    if paso == 0 or total == 0:
-        g = dibujo_final(V, caja, ver_delaunay, ver_circulos)
-        titulo = 'Voronoi de %d puntos: %d vertices, %d aristas' % (
-            len(V.puntos), len(V.vertices), len(V.aristas))
+        return print('Hacen falta al menos dos puntos distintos.')
+    xs, ys = [p[0] for p in V.puntos], [p[1] for p in V.puntos]
+    w = float(max(max(xs) - min(xs), max(ys) - min(ys), 1))
+    if paso == 0 or not V.fusiones:
+        g = lineas(V.aristas, 10 * w, VERDE, 1.6) + point(V.puntos, color='black', size=22, zorder=5)
+        if V.triangulos: g += point(list(V.triangulos.values()), color=VERDE, size=12)
+        if ver_delaunay: g += sum((line(a[3], color=GRIS, linestyle='--') for a in V.aristas), Graphics())
+        if ver_circulos: g += sum((circle(c, dist(c, t[0]), color=GRIS, thickness=0.4) for t, c in V.triangulos.items()), Graphics())
+        titulo = '%d puntos: %d vertices y %d aristas de Voronoi' % (len(V.puntos), len(V.triangulos), len(V.aristas))
     else:
-        k = min(paso, total) - 1
-        f = V.fusiones[k]
-        g = dibujo_paso(V, k, caja)
-        titulo = 'Fusion %d de %d: |L| = %d, |R| = %d, %d aristas cruzadas' % (
-            k + 1, total, len(f['L']), len(f['R']), len(f['cruzadas']))
-    g.show(xmin=caja[0], xmax=caja[1], ymin=caja[2], ymax=caja[3],
+        k = min(paso, len(V.fusiones)) - 1
+        L, R, cruzadas = V.fusiones[k]
+        g = lineas(voronoi(L).aristas, 10 * w, AZUL, 0.9) + lineas(voronoi(R).aristas, 10 * w, ROJO, 0.9)
+        g += lineas(cadena_divisoria(V, k), 10 * w, VERDE, 2.6)
+        g += sum((line(c, color=GRIS, linestyle='--') for c in cruzadas), Graphics())
+        g += point(V.puntos, color='#cccccc', size=14) + point(L, color=AZUL, size=24, zorder=5) + point(R, color=ROJO, size=24, zorder=5)
+        titulo = 'Fusion %d de %d: |L| = %d, |R| = %d, %d aristas cruzadas' % (k + 1, len(V.fusiones), len(L), len(R), len(cruzadas))
+    g.show(xmin=min(xs) - w / 6, xmax=max(xs) + w / 6, ymin=min(ys) - w / 6, ymax=max(ys) + w / 6,
            aspect_ratio=1, axes=False, frame=True, figsize=7, title=titulo)
