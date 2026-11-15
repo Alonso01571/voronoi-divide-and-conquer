@@ -29,7 +29,7 @@
   .indice ol { margin:0; padding-left:20px; } .indice li { margin:1px 0; }
 
   figure { margin:16px 0; background:#f8f9fa; border:1px solid #c8ccd1; padding:4px; }
-  figure img { width:100%; display:block; background:#fff; border:1px solid #c8ccd1; }
+  figure img, figure svg { width:100%; height:auto; display:block; background:#fff; border:1px solid #c8ccd1; }
   figcaption { font-size:14px; line-height:1.45; padding:6px 4px 2px; }
 
   ol.pasos li, ul li { margin:4px 0; }
@@ -39,6 +39,7 @@
   table { border-collapse:collapse; margin:12px 0 4px; font-size:14px; background:#f8f9fa; color:#202122; border:1px solid #a2a9b1; }
   th, td { border:1px solid #a2a9b1; padding:5px 9px; text-align:left; vertical-align:top; }
   th { background:#eaecf0; font-weight:bold; }
+  .etapas td:nth-child(2) { white-space:nowrap; }
   .pie-tabla { font-size:14px; margin:4px 0 16px; }
 
   code, pre { font-family:Menlo, Consolas, "Liberation Mono", monospace; font-size:14px; }
@@ -80,7 +81,9 @@
     <li><a href="#instrucciones">Instrucciones</a></li>
     <li><a href="#applet">Applet interactiva</a></li>
     <li><a href="#discusion">Discusión y aplicaciones reales</a>
-      <ol><li><a href="#coste">Coste y comparación con otros métodos</a></li>
+      <ol><li><a href="#complejidad">Complejidad</a></li>
+        <li><a href="#peor-caso">Peor caso: la rueda, O(n²)</a></li>
+        <li><a href="#coste">Comparación con otros métodos</a></li>
         <li><a href="#degenerados">Casos degenerados y precisión</a></li>
         <li><a href="#aplicaciones">Aplicaciones reales</a></li></ol></li>
     <li><a href="#referencias">Referencias</a></li>
@@ -92,22 +95,24 @@
   
 
   <figure>
-    <img src="demo_voronoi.png" alt="Diagrama de Voronoi de 40 puntos y su última fusión">
-    <figcaption><b>Figura 1.</b> Izquierda: diagrama de Voronoi de 40 puntos. Derecha: última fusión, con V(L) en azul,
-      V(R) en rojo y la cadena divisoria en verde.</figcaption>
+    <svg id="anim-diez" role="img" aria-label="Animación: construcción del diagrama de Voronoi de 10 puntos por divide y vencerás"></svg>
+    <figcaption><b>Figura 1.</b> Construcción del diagrama de Voronoi de 10 puntos, en bucle. Primero cada par tiene su
+      mediatriz; después se fusionan los grupos nivel a nivel: la tangente inferior (morado) marca dónde empieza la cadena
+      divisoria (naranja), y al final de cada fusión las regiones quedan recortadas.</figcaption>
   </figure>
 
   <h2 id="algoritmo">El algoritmo</h2>
-  <p>Seguimos la idea de divide y vencerás de Shamos y Hoey [1], organizada de abajo arriba, como un <i>mergesort</i>
-    iterativo. Cada región se guarda como un polígono convexo; las regiones de los puntos de la envolvente convexa no están
-    acotadas, así que se recortan con un cuadrado muy grande (diez mil veces el tamaño de la nube).</p>
+  <p>Seguimos la idea de divide y vencerás de Shamos y Hoey [1], pero de abajo arriba, como un <i>mergesort</i> iterativo: en vez
+    de partir la nube por la mitad una y otra vez, se empieza con pares de puntos y se van fusionando grupos vecinos hasta que queda
+    uno solo. La región de cada punto se guarda como un polígono convexo. Como las regiones de la envolvente convexa llegan hasta el
+    infinito, todas se recortan con un cuadrado diez mil veces mayor que la nube, que no cambia nada dentro de la zona dibujada.</p>
   <ol class="pasos">
-    <li>Ordenar los puntos por la coordenada <i>x</i> (O(n log n), una sola vez).</li>
-    <li>Dividir: se agrupan los puntos de dos en dos. En cada par, la región de cada punto es el semiplano de su lado de la
-      mediatriz. Si el número de puntos es impar, el último queda solo y su región es todo el plano.</li>
-    <li>Fusionar, nivel a nivel, cada grupo <i>L</i> con el grupo <i>R</i> que tiene a su derecha. Como los puntos están
-      ordenados, los dos grupos quedan separados por una recta vertical, y la frontera entre ellos, la cadena divisoria,
-      es una poligonal que se recorre de abajo arriba:
+    <li>Ordenar los puntos por la coordenada <i>x</i>, desempatando por <i>y</i> (O(n log n), una sola vez). Así, cualquier grupo
+      de puntos consecutivos queda separado del siguiente por una recta vertical, que es lo que necesita la fusión.</li>
+    <li>Dividir: se agrupan los puntos consecutivos de dos en dos. En cada par, la región de cada punto es el semiplano de su lado
+      de la mediatriz. Si el número de puntos es impar, el último queda solo y su región es todo el plano.</li>
+    <li>Fusionar, nivel a nivel, cada grupo <i>L</i> con el grupo <i>R</i> de su derecha, hasta que solo queda uno. La frontera
+      entre ambos, la cadena divisoria, es una poligonal que se recorre de abajo arriba:
       <ol type="a">
         <li>Se calcula la tangente inferior común de las dos envolventes convexas, que une un punto <i>a</i> de <i>L</i> con
           un punto <i>b</i> de <i>R</i>. La parte más baja de la cadena es una semirrecta de la mediatriz de <i>ab</i>.</li>
@@ -119,10 +124,9 @@
           Las demás regiones no cambian.</li>
       </ol></li>
   </ol>
-  <p>Hay log<sub>2</sub> n niveles, y en cada nivel las envolventes, las tangentes, las cadenas y los recortes cuestan O(n) en
-    total, porque cada región tiene de media menos de seis aristas. El coste es, por tanto, O(n log n), el óptimo, porque ordenar
-    se reduce a calcular un diagrama de Voronoi [3]. Para los tests de lado y las envolventes se usan las funciones de las prácticas
-    (<code>areaSignada</code>, <code>puntoMedio</code>, <code>dist</code>).</p>
+  <p>El coste total es O(n log n); se justifica etapa por etapa en el apartado <a href="#complejidad">Complejidad</a>. Para los
+    tests de lado y las envolventes se usan las funciones de las prácticas (<code>areaSignada</code>, <code>puntoMedio</code>,
+    <code>dist</code>).</p>
 </section>
 
 <section id="instrucciones">
@@ -157,7 +161,65 @@
 <section id="discusion">
   <h2>Discusión y aplicaciones reales</h2>
 
-  <h3 id="coste">Coste y comparación con otros métodos</h3>
+  <h3 id="complejidad">Complejidad</h3>
+  <p>Llamamos <i>n</i> al número de puntos y <i>m</i> = |L| + |R| al tamaño de una fusión. La tabla 2 resume el coste de cada
+    etapa; debajo se justifica.</p>
+  <table class="etapas">
+    <tr><th>Etapa</th><th>Coste</th><th>Por qué</th></tr>
+    <tr><td>Ordenar por <i>x</i></td><td>O(n log n)</td><td>Ordenación por comparación; quitar duplicados y pasar a fracciones es O(n).</td></tr>
+    <tr><td>Pares iniciales</td><td>O(n)</td><td>⌈n/2⌉ pares; cada uno recorta la caja (4 vértices) con una mediatriz.</td></tr>
+    <tr><td>Envolventes convexas</td><td>O(m)</td><td>L y R ya están ordenados, así que la cadena monótona de Andrew no ordena: cada punto entra y sale de la pila una vez.</td></tr>
+    <tr><td>Tangente inferior</td><td>O(m)</td><td>Un índice solo retrocede por la envolvente de L y el otro solo avanza por la de R.</td></tr>
+    <tr><td>Cadena divisoria</td><td>O(m) típico</td><td>Sus tramos son aristas del diagrama de L ∪ R, como mucho 3m − 6 por la fórmula de Euler. Cada tramo recorre las regiones de <i>a</i> y <i>b</i>, que tienen de media menos de 6 lados.</td></tr>
+    <tr><td>Recortes</td><td>O(m) típico</td><td>Un recorte por cada par de la cadena, y cada recorte recorre una vez su región.</td></tr>
+    <tr><td>Todos los niveles</td><td>O(n log n)</td><td>Hay ⌈log<sub>2</sub> n⌉ niveles y en cada uno la suma de los <i>m</i> es <i>n</i>: O(n) por nivel.</td></tr>
+    <tr><td>Aristas y vértices finales</td><td>O(n)</td><td>Se recorre cada lado de cada región una vez.</td></tr>
+  </table>
+  <p class="pie-tabla"><b>Tabla 2.</b> Coste de cada etapa del algoritmo.</p>
+  <p>En los casos más comunes (puntos repartidos al azar, en rejilla o con cualquier distribución sin puntos «especiales») el
+    algoritmo cuesta O(n log n). La razón es que en esos casos cada región tiene pocos lados: por la fórmula de Euler, el diagrama
+    de n puntos tiene como mucho 3n − 6 aristas, y como cada arista es lado de dos regiones, una región tiene de media menos de 6
+    lados. Así, cada tramo de la cadena y cada recorte cuestan un número constante de operaciones, y una fusión de m puntos cuesta
+    O(m). La excepción, cuando una región tiene muchísimos lados, se explica más abajo en el peor caso.</p>
+  <p>A partir de ahí, el razonamiento es el del <i>mergesort</i>: en cada nivel cada punto está en una sola fusión, así que un nivel cuesta O(n),
+    y como el número de grupos se reduce a la mitad en cada nivel, hay log<sub>2</sub> n niveles. En total, O(n log n), igual que
+    la recurrencia T(n) = 2T(n/2) + O(n). Que la última fusión no esté equilibrada (con 40 puntos se juntan 32 y 8) no cambia
+    nada, porque el argumento solo usa que en cada nivel los grupos se reparten los <i>n</i> puntos.</p>
+  <p>No se puede hacer mejor: si los números x<sub>1</sub>, …, x<sub>n</sub> se colocan como puntos (x<sub>i</sub>, 0), su diagrama
+    de Voronoi son rectas verticales en el orden de los x<sub>i</sub>, así que calcularlo permite ordenar, y ordenar cuesta
+    Ω(n log n) [3]. Las fracciones exactas no cambian la complejidad: cada vértice es la intersección de dos mediatrices de puntos
+    de entrada y las fracciones se simplifican siempre, así que sus números no crecen con los recortes; solo hacen cada operación
+    unas decenas de veces más lenta. En la práctica, 400 puntos tardan alrededor de un segundo y 2000 puntos unos 6,6 s
+    (6,8 veces más, frente a 6,3 de un O(n log n) y 25 de un O(n²)).</p>
+
+  <h4 id="peor-caso">Peor caso: la rueda, O(n²)</h4>
+  <p>Las cotas O(m) de la cadena y de los recortes dependen de que las regiones tengan pocos lados. Para encontrar dónde sale la
+    cadena de una región, la función <code>salida</code> recorre todos sus lados, y lo hace en cada tramo. Si un punto tiene una
+    región con muchos lados y la cadena pasa muchas veces junto a ella, ese polígono se recorre una y otra vez. Es lo que pasa con
+    un punto rodeado por muchos otros, como el buje de una rueda (figura 2).</p>
+  <figure>
+    <svg id="anim-rueda" role="img" aria-label="Animación del peor caso: un punto central rodeado por 11 puntos"></svg>
+    <figcaption><b>Figura 2.</b> Peor caso: el punto F, en el centro, está rodeado por 11 puntos y su región acaba teniendo
+      11 lados. El contador muestra cuántas aristas recorre el algoritmo. En la última fusión la cadena bordea la región de F
+      en cuatro tramos seguidos, y cada uno vuelve a recorrer sus 7 lados: son los tramos más caros.</figcaption>
+  </figure>
+  <p>Con 12 puntos la diferencia es pequeña, pero crece con <i>n</i>. La tabla 3 cuenta las aristas que recorre
+    <code>salida</code> por cada punto, medidas con nuestro código, para puntos aleatorios y para una rueda con el mismo número de
+    puntos.</p>
+  <table>
+    <tr><th>Puntos</th><th>41</th><th>81</th><th>161</th><th>321</th><th>641</th><th>1281</th></tr>
+    <tr><td>Aleatorios</td><td>35</td><td>42</td><td>47</td><td>52</td><td>59</td><td>65</td></tr>
+    <tr><td>Rueda</td><td>39</td><td>46</td><td>57</td><td>73</td><td>103</td><td>163</td></tr>
+  </table>
+  <p class="pie-tabla"><b>Tabla 3.</b> Aristas examinadas por <code>salida</code>, divididas entre el número de puntos.</p>
+  <p>Con puntos aleatorios la cifra crece despacio, como log n, que es lo que corresponde a un total O(n log n). En la rueda, a
+    partir de unos 300 puntos casi se duplica cada vez que se duplica <i>n</i>: con <i>m</i> puntos alrededor del centro, la fusión
+    en la que interviene cuesta O(m²), y el total pasa a crecer como n². Shamos y Hoey [1] lo evitan sin cambiar la idea: al seguir
+    por la misma región, la búsqueda continúa desde el último lado mirado, girando siempre en el mismo sentido, así que cada lado se
+    mira un número constante de veces y la cadena cuesta O(m) también en el peor caso. Nosotros no lo hacemos para que el código sea
+    más fácil de seguir.</p>
+
+  <h3 id="coste">Comparación con otros métodos</h3>
   <table>
     <tr><th>Método</th><th>Coste</th><th>Idea</th></tr>
     <tr><td>Fuerza bruta (recorte de semiplanos)</td><td>O(n² log n)</td><td>Cada región es la intersección de n − 1 semiplanos limitados por mediatrices.</td></tr>
@@ -165,7 +227,7 @@
     <tr><td>Divide y vencerás (este proyecto)</td><td>O(n log n)</td><td>Se fusionan grupos vecinos, de dos en dos, recorriendo la cadena divisoria.</td></tr>
     <tr><td>Barrido de Fortune [5]</td><td>O(n log n)</td><td>Una recta barre el plano manteniendo una “línea de playa” de parábolas.</td></tr>
   </table>
-  <p class="pie-tabla"><b>Tabla 2.</b> Algoritmos para el diagrama de Voronoi de n puntos.</p>
+    <p class="pie-tabla"><b>Tabla 4.</b> Algoritmos para el diagrama de Voronoi de n puntos.</p>
   <p>La ventaja del divide y vencerás es que la fusión solo recorre la cadena divisoria, que tiene O(n) aristas. Aunque cada
     mitad tenga muchas regiones, no hace falta volver a mirarlas. Guibas y Stolfi [2] dieron una versión del mismo algoritmo que
     trabaja sobre la triangulación de Delaunay, el dual del diagrama; aquí trabajamos directamente con las regiones, que es más
@@ -242,6 +304,78 @@
 
 <footer>Miguel Pajuelo, Alonso Bernabé y Miguel Sobral · Geometría Computacional, iMAT · Universidad Pontificia Comillas, 2026-2027</footer>
 
+<script>
+const palette=['#3974BA','#13A181','#8869C9','#D98B40','#D45D76','#1B93B3','#7A9A2E','#B5548F','#8C564B','#6F7782'];
+const ops={salida:0,recorte:0};const siteLetter=s=>s.id;const area=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+const median=(a,b)=>[(a.xy[0]+b.xy[0])/2,(a.xy[1]+b.xy[1])/2];
+const advantage=(a,b,p)=>{const m=median(a,b);return 2*((p[0]-m[0])*(a.xy[0]-b.xy[0])+(p[1]-m[1])*(a.xy[1]-b.xy[1]));};
+const direction=(a,b)=>[a.xy[1]-b.xy[1],b.xy[0]-a.xy[0]];
+function box(P){let xs=P.map(v=>v.xy[0]),ys=P.map(v=>v.xy[1]);let cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,r=1e4*Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),1);return [[[cx-r,cy-r],null],[[cx+r,cy-r],null],[[cx+r,cy+r],null],[[cx-r,cy+r],null]];}
+function intersection(p,q,fp,fq){const t=fp/(fp-fq);return [p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])];}
+function clip(reg,a,b){ops.recorte+=reg.length;let res=[];for(let i=0;i<reg.length;i++){let [p,vec]=reg[i],q=reg[(i+1)%reg.length][0],fp=advantage(a,b,p),fq=advantage(a,b,q);if(fp>=0&&fq>=0){res.push([p,vec]);}else if(fp>=0){let I=intersection(p,q,fp,fq);if(fp>0)res.push([p,vec]);res.push([I,b]);}else if(fq>0){res.push([intersection(p,q,fp,fq),vec]);}}return res;}
+function hull(S){if(S.length<3)return [...S];const low=[],up=[];for(let p of S){while(low.length>=2&&area(low.at(-2).xy,low.at(-1).xy,p.xy)<=0)low.pop();low.push(p);}for(let p of [...S].reverse()){while(up.length>=2&&area(up.at(-2).xy,up.at(-1).xy,p.xy)<=0)up.pop();up.push(p);}return low.slice(0,-1).concat(up.slice(0,-1));}
+function lowerTangent(L,R){let HL=hull(L),HR=hull(R),i=HL.indexOf(HL.reduce((a,b)=>b.xy[0]>a.xy[0]||(b.xy[0]===a.xy[0]&&b.xy[1]>a.xy[1])?b:a)),j=0,change=true;let count=0;while(change&&count++<100){change=false;while(HL.length>1&&area(HL[i].xy,HR[j].xy,HL[(i-1+HL.length)%HL.length].xy)<0){i=(i-1+HL.length)%HL.length;change=true;}while(HR.length>1&&area(HL[i].xy,HR[j].xy,HR[(j+1)%HR.length].xy)<0){j=(j+1)%HR.length;change=true;}}return [HL[i],HR[j]];}
+function exitReg(reg,P,d,avoid){ops.salida+=reg.length;let best=null;for(let i=0;i<reg.length;i++){let [p,vec]=reg[i],q=reg[(i+1)%reg.length][0],n=[q[1]-p[1],p[0]-q[0]],dn=d[0]*n[0]+d[1]*n[1];if(dn>0){let t=((p[0]-P[0])*n[0]+(p[1]-P[1])*n[1])/dn;if(vec&&avoid&&vec.id===avoid.id&&t<=1e-8)continue;if(best===null||t<best.t)best={t,neighbor:vec};}}if(!best)throw Error('No se encontró una frontera de salida');return best;}
+function enterReg(reg,P,d){return -exitReg(reg,P,[-d[0],-d[1]],null).t;}
+function chain(L,R,RL,RR){let [a,b]=lowerTangent(L,R),tang=[a,b],d=direction(a,b),M=median(a,b),t=Math.max(enterReg(RL.get(a.id),M,d),enterReg(RR.get(b.id),M,d)),P=[M[0]+t*d[0],M[1]+t*d[1]],lastA=null,lastB=null,segments=[];for(let k=0;k<10*(L.length+R.length)+10;k++){d=direction(a,b);let o0=ops.salida,sa=RL.get(a.id).length,sb=RR.get(b.id).length;let left=exitReg(RL.get(a.id),P,d,lastA),right=exitReg(RR.get(b.id),P,d,lastB),t=Math.min(left.t,right.t);if(!Number.isFinite(t))throw Error('Parámetro no finito en la cadena');let Q=[P[0]+t*d[0],P[1]+t*d[1]],swA=Math.abs(left.t-t)<=1e-8,swB=Math.abs(right.t-t)<=1e-8;segments.push({P,Q,a,b,nextA:swA?left.neighbor:null,nextB:swB?right.neighbor:null,finish:(swA&&!left.neighbor)||(swB&&!right.neighbor),cost:ops.salida-o0,sa,sb,zero:Math.hypot(Q[0]-P[0],Q[1]-P[1])<1e-9,cs:ops.salida,cr:ops.recorte});if(segments.at(-1).finish)return {segments,tangent:tang};if(swA){lastA=a;a=left.neighbor;}if(swB){lastB=b;b=right.neighbor;}P=Q;}throw Error('La cadena no termina');}
+function baseGroup(S,C){let reg=new Map();if(S.length===1){reg.set(S[0].id,C);}else{reg.set(S[0].id,clip(C,S[0],S[1]));reg.set(S[1].id,clip(C,S[1],S[0]));}return {points:S,regions:reg};}
+function allRegions(groups){return groups.flatMap((g,gi)=>g.points.map(p=>({site:p,poly:g.regions.get(p.id),side:gi})));}
+function build(pts){ops.salida=0;ops.recorte=0;let P=[...pts].sort((p,q)=>p[0]-q[0]||p[1]-q[1]).map((xy,i)=>({id:'ABCDEFGHIJKL'[i],xy,color:palette[i]})),C=box(P),ev=[];
+const add=(title,description,phase,code,view,extra={})=>ev.push({title,description,phase,code,view,ops:{...ops},...extra});let nTramos=0,nCero=0,peorTramo=0;
+add('Puntos de entrada',`${P.length} puntos, ya ordenados por la coordenada x y nombrados de izquierda a derecha (A, B, C…). Todavía no hay regiones calculadas.`,'0 · ENTRADA','P = sorted(set(puntos))   # ordenar por x',{kind:'none',groups:[]});
+let groups=[];for(let i=0;i<P.length;i+=2){let g=baseGroup(P.slice(i,i+2),C);groups.push(g);let names=g.points.map(p=>p.id).join('–');add('Caso base '+names,`El grupo ${names} contiene ${g.points.length} sitios. ${g.points.length===2?'Su mediatriz divide la caja en dos polígonos convexos, uno para cada sitio.':'Un único sitio conserva toda la caja.'}`,'1 · CASOS BASE',g.points.length===2?'par(S, C) → recortar(C, a, b)':'par(S, C) → C',{kind:'filled',groups:[g]},{active:g.points,highlightBis:g.points.length===2?g.points:null});}
+add('Grupos iniciales independientes',`Se han construido ${groups.length} diagramas de dos puntos. Cada grupo conoce su propio Voronoi, pero sus regiones aún pueden solaparse con las de los demás grupos.`,'1 · CASOS BASE','grupos = [par(P[i:i+2], C), ...]',{kind:'independent',groups:[...groups]});
+let level=1;while(groups.length>1){const next=[];for(let i=0;i<groups.length;i+=2){if(i+1===groups.length){next.push(groups[i]);add('El grupo '+groups[i].points.map(v=>v.id).join('')+' espera',`En este nivel hay un número impar de grupos, así que ${groups[i].points.map(v=>v.id).join('')} no tiene pareja: pasa tal cual al nivel siguiente.`,'2 · FUSIÓN, NIVEL '+level,'else grupos[i]',{kind:'filled',groups:[groups[i]]},{active:groups[i].points});continue;}let GL=groups[i],GR=groups[i+1],L=GL.points,R=GR.points,baseView={kind:'outlines',groups:[GL,GR]},pre={...ops},result=chain(L,R,GL.regions,GR.regions),segments=result.segments,tn=result.tangent,lab=arr=>arr.map(v=>v.id).join('');
+add('Preparar fusión '+lab(L)+' + '+lab(R),`Tenemos dos diagramas resueltos por separado: ${lab(L)} a la izquierda y ${lab(R)} a la derecha. Sus regiones se superponen hasta que incorporemos la cadena divisoria.`,'2 · FUSIÓN, NIVEL '+level,'(L, RL), (R, RR) = GL, GR',baseView,{active:[...L,...R],ops:pre});
+add('Encontrar la tangente inferior',`La tangente inferior común conecta ${tn[0].id} con ${tn[1].id}. De ella sale la primera mediatriz de la cadena que separará ambos diagramas.`,'2 · FUSIÓN, NIVEL '+level,'a, b = tangente_inferior(L, R)',baseView,{tangent:tn,active:tn,highlightBis:tn,ops:pre});
+for(let j=0;j<segments.length;j++){let z=segments[j];nTramos++;if(z.zero)nCero++;peorTramo=Math.max(peorTramo,z.cost);let eventEnd=z.finish?'Alcanza la caja: termina esta cadena.':`En el extremo Q ${z.nextA?'cambia el sitio izquierdo a '+z.nextA.id+'. ':''}${z.nextB?'Cambia el sitio derecho a '+z.nextB.id+'.':''}`;add(`Costura ${j+1}: ${z.a.id} frente a ${z.b.id}`,`${z.zero?'Tramo de longitud cero: en este punto se cortan varias mediatrices a la vez, así que la cadena cambia de región sin avanzar. ':'Se avanza por la mediatriz de '+z.a.id+'–'+z.b.id+' hasta que una de las dos regiones parciales termina. '}${eventEnd} Para encontrar la salida se han examinado ${z.cost} aristas: todas las de la región de ${z.a.id} (${z.sa}) y de ${z.b.id} (${z.sb}).`,'3 · CADENA DIVISORIA','t = min(salida(RL[a]), salida(RR[b]))',baseView,{active:[z.a,z.b],highlightBis:[z.a,z.b],tangent:tn,segments:segments.slice(0,j+1),currentSegment:j,segment:z,ops:{salida:z.cs,recorte:z.cr}});}
+let regs=new Map([...GL.regions,...GR.regions]);let seen=new Set(),pairs=[];for(let z of segments){let key=[z.a.id,z.b.id].join('|');if(!seen.has(key)){pairs.push([z.a,z.b]);seen.add(key);}}
+for(let j=0;j<pairs.length;j++){let [a,b]=pairs[j];regs.set(a.id,clip(regs.get(a.id),a,b));regs.set(b.id,clip(regs.get(b.id),b,a));let work={points:[...L,...R],regions:new Map(regs)};add(`Recortar ${a.id} respecto a ${b.id}`,`Aplicamos recortar a ambos sitios: la región de ${a.id} conserva su lado de la mediatriz y la de ${b.id} conserva el contrario. Es el recorte ${j+1} de ${pairs.length} de esta fusión.`,'4 · RECORTE, NIVEL '+level,'RL[a] ∩ H(a,b) ; RR[b] ∩ H(b,a)',{kind:'clip',groups:[work]},{active:[a,b],highlightBis:[a,b],segments,oldGroups:[GL,GR]});}
+const merged={points:[...L,...R],regions:new Map(regs)};add('Fusión completada: '+lab(merged.points),`Los diagramas ${lab(L)} y ${lab(R)} ya forman uno nuevo. Las regiones del conjunto unido están recortadas por los sitios de ambas mitades.`,'5 · RESULTADO PARCIAL','return L + R, regiones',{kind:'filled',groups:[merged]},{segments});next.push(merged);}groups=next;level++;}
+let fin=groups[0],maxReg=Math.max(...[...fin.regions.values()].map(r=>r.length)),total=ops.salida+ops.recorte;add('Voronoi completo',`El diagrama final tiene ${P.length} sitios. Coste observado: ${total} aristas examinadas (${ops.salida} buscando salidas y ${ops.recorte} recortando), ${nTramos} tramos de cadena (${nCero} de longitud cero), el tramo más caro examinó ${peorTramo} aristas y la región más grande tiene ${maxReg} lados. En total, ${(total/P.length).toFixed(1)} aristas examinadas por punto.`,'6 · RESULTADO FINAL','V.regiones = grupos[0][1]',{kind:'filled',groups:[groups[0]]},{showVertices:true});return {P,events:ev};}
+
+function voronoiAnim(svg, pts, opc){
+  opc=opc||{};
+  const sim=build(pts), P=sim.P, ev=sim.events, W=opc.ancho||860, H=opc.alto||480, uid='va'+Math.random().toString(36).slice(2,8);
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  const pad=1.4, xs=P.map(p=>p.xy[0]), ys=P.map(p=>p.xy[1]);
+  let x0=Math.min(...xs)-pad, x1=Math.max(...xs)+pad, y0=Math.min(...ys)-pad, y1=Math.max(...ys)+pad;
+  const esc=Math.min(W/(x1-x0), H/(y1-y0)), cx=(x0+x1)/2, cy=(y0+y1)/2;   // misma escala en x e y
+  const sx=x=>W/2+(x-cx)*esc, sy=y=>H/2-(y-cy)*esc, pos=p=>sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1);
+  const poly=r=>r.map((v,i)=>(i?'L':'M')+pos(v[0])).join(' ')+' Z', seg=(p,q)=>'M'+pos(p)+' L'+pos(q);
+  function recta(a,b,k){const d=direction(a,b),m=median(a,b);return seg([m[0]-k*d[0],m[1]-k*d[1]],[m[0]+k*d[0],m[1]+k*d[1]]);}
+  function vertices(g){const r=[],vis=new Set();for(const p of g.points){const reg=g.regions.get(p.id);for(let i=0;i<reg.length;i++){const [u,q]=reg[i],ant=reg[(i-1+reg.length)%reg.length][1];if(q&&ant&&q.id!==ant.id){const k=u.map(v=>v.toFixed(6)).join();if(!vis.has(k)){vis.add(k);r.push(u);}}}}return r;}
+  function dibuja(e){
+    const h=['<defs><clipPath id="'+uid+'"><rect width="'+W+'" height="'+H+'"/></clipPath></defs><rect width="'+W+'" height="'+H+'" fill="#fff"/><g clip-path="url(#'+uid+')">'];
+    const regs=allRegions(e.view.groups), k=e.view.kind;
+    if(k==='filled'||k==='clip'){for(const r of regs){const on=k!=='clip'||(e.active&&e.active.some(p=>p.id===r.site.id));
+      h.push('<path d="'+poly(r.poly)+'" fill="'+r.site.color+'" fill-opacity="'+(on?.16:.05)+'" stroke="'+r.site.color+'" stroke-width="'+(on?1.5:.8)+'" stroke-opacity="'+(on?.8:.3)+'"/>');}}
+    else if(k==='outlines'){for(const r of regs)h.push('<path d="'+poly(r.poly)+'" fill="none" stroke="'+(r.side===0?'#6f8fb8':'#a07fbd')+'" stroke-width="1.2" stroke-dasharray="6 5"/>');}
+    else if(k==='independent'){for(const g of e.view.groups)if(g.points.length===2)h.push('<path d="'+recta(g.points[0],g.points[1],100)+'" stroke="#97a6b9" stroke-width="1.8" stroke-dasharray="7 6"/>');}
+    if(e.tangent)h.push('<path d="'+seg(e.tangent[0].xy,e.tangent[1].xy)+'" stroke="#7b58bc" stroke-width="2.6" stroke-dasharray="6 5"/>');
+    if(e.highlightBis)h.push('<path d="'+recta(e.highlightBis[0],e.highlightBis[1],50)+'" stroke="#e8a756" stroke-width="1.8" stroke-dasharray="5 6"/>');
+    if(e.segments)e.segments.forEach((z,i)=>h.push('<path d="'+seg(z.P,z.Q)+'" stroke="'+(i===e.currentSegment?'#b65c0a':'#df8a31')+'" stroke-width="'+(i===e.currentSegment?5:3.6)+'" stroke-linecap="round"/>'));
+    if(e.showVertices)for(const v of vertices(e.view.groups[0]))h.push('<circle cx="'+sx(v[0])+'" cy="'+sy(v[1])+'" r="4.5" fill="#d77b2a" stroke="#fff" stroke-width="1.5"/>');
+    h.push('</g>');
+    for(const p of P){const act=e.active&&e.active.some(s=>s.id===p.id), apag=e.active&&e.active.length&&!act;
+      h.push('<circle cx="'+sx(p.xy[0])+'" cy="'+sy(p.xy[1])+'" r="'+(act?10:7)+'" fill="'+p.color+'" opacity="'+(apag?.45:1)+'" stroke="#fff" stroke-width="2.5"/>');
+      if(opc.letras!==false)h.push('<text x="'+(sx(p.xy[0])+10)+'" y="'+(sy(p.xy[1])-10)+'" font-family="sans-serif" font-size="15" font-weight="bold" fill="#202122">'+p.id+'</text>');}
+    if(opc.contador){const t='Aristas examinadas: '+(e.ops.salida+e.ops.recorte)+(e.segment?'  ·  en este tramo: '+e.segment.cost:'');
+      h.push('<rect x="8" y="8" width="'+(t.length*7.6+16)+'" height="26" fill="#fff" fill-opacity=".9" stroke="#a2a9b1"/><text x="16" y="26" font-family="sans-serif" font-size="13" fill="#202122">'+t+'</text>');}
+    svg.innerHTML=h.join('');
+  }
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){dibuja(ev[ev.length-1]);return;}
+  let i=0, espera=0;
+  dibuja(ev[0]);
+  setInterval(()=>{ if(espera>0){espera--;return;} i=(i+1)%ev.length; dibuja(ev[i]); if(i===ev.length-1)espera=opc.pausaFinal||5; }, opc.ms||800);
+}
+
+  voronoiAnim(document.getElementById('anim-diez'),
+    [[-1,4],[2.5,-1.5],[-6,0.5],[4,1.5],[-3.5,-1],[0,0],[5.5,3.5],[-5,3],[1.5,2.5],[-2.5,2]], {ancho:860, alto:440});
+  voronoiAnim(document.getElementById('anim-rueda'),
+    [[0,0],[3.86,1.04],[2.93,3.22],[0.78,4.63],[-1.57,3.68],[-3.6,2.44],[-4.7,0.11],[-3.42,-2.08],[-1.9,-3.91],[0.56,-4.67],[2.55,-3.08],[4.14,-1.32]],
+    {ancho:860, alto:520, contador:true});
+</script>
 <script>
   sagecell.makeSagecell({
     inputLocation: '#celda',
